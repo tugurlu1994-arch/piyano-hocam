@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Piyano Hocam</title>
+<meta name="description" content="Kişisel piyano derslerin: hoca anlatır, çalar ve seni dinler.">
+<meta name="theme-color" content="#1A1B20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Piyano Hocam">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+html{-webkit-text-size-adjust:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+/* Layout: ders listesi | hoca sahnesi | sohbet, altta tam genişlikte klavye. Telefonda: hoca, klavye, dersler, sohbet. */
+:root{
+  --bg:#F1F2F5; --surface:#FFFFFF; --surface-2:#F7F8FA; --ink:#15161B; --muted:#5C606E; --line:#DCDEE5;
+  --felt:#9C2137; --felt-ink:#FFFFFF; --felt-soft:#F6E4E8;
+  --right:#2A57C0; --right-soft:#E0E8FB; --left:#A85A0C; --left-soft:#F9EBD8;
+  --ok:#1D8456; --bad:#C0352E;
+  --ivory:#FCFCF9; --ivory-edge:#C9CAD0; --ebony:#1A1B20; --key-r:#6A90EC; --key-l:#EBA154; --key-ok:#47C08A; --key-bad:#EE6B62;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F1015; --surface:#181A21; --surface-2:#1E2029; --ink:#ECEDF2; --muted:#9A9EAD; --line:#2B2E38;
+  --felt:#E2667D; --felt-ink:#1A0A0E; --felt-soft:#3A1B23;
+  --right:#86A8F6; --right-soft:#1D2946; --left:#F1AC60; --left-soft:#3A2813;
+  --ok:#52CC93; --bad:#F27D74; --ivory:#E9E9E4; --ivory-edge:#5A5C66; --ebony:#08080B; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0F1015; --surface:#181A21; --surface-2:#1E2029; --ink:#ECEDF2; --muted:#9A9EAD; --line:#2B2E38;
+  --felt:#E2667D; --felt-ink:#1A0A0E; --felt-soft:#3A1B23;
+  --right:#86A8F6; --right-soft:#1D2946; --left:#F1AC60; --left-soft:#3A2813;
+  --ok:#52CC93; --bad:#F27D74; --ivory:#E9E9E4; --ivory-edge:#5A5C66; --ebony:#08080B; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--felt);outline-offset:2px}
+.app{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+
+/* Header */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:40px;height:40px;border-radius:10px;background:var(--ebony);display:grid;place-items:center;flex:none}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:1.55rem;letter-spacing:-.01em;margin:0;line-height:1.1}
+.brand p{margin:0;color:var(--muted);font-size:.85rem}
+.stats{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat b{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.bar{width:160px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--felt);width:0;transition:width .4s}
+
+/* Grid */
+.grid{display:grid;gap:16px;grid-template-columns:250px minmax(0,1fr) 330px;grid-template-areas:"lessons stage chat" "piano piano piano";align-items:start}
+@media (max-width:1080px){.grid{grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"stage chat" "piano piano" "lessons lessons"}}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "piano" "lessons" "chat"}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+.panel-h{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin:0}
+
+/* Lessons */
+.lessons{grid-area:lessons;padding:16px;display:flex;flex-direction:column;gap:10px}
+.lesson-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.lvl{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--felt);padding:10px 10px 4px;grid-column:1/-1}
+.lvl:first-child{padding-top:0}
+@media (max-width:1080px) and (min-width:761px){.lesson-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}}
+.lesson-btn{width:100%;display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 10px;align-items:start;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;cursor:pointer}
+.lesson-btn:hover{background:var(--surface-2)}
+.lesson-btn[aria-current="true"]{background:var(--felt-soft)}
+.lesson-num{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);padding-top:2px}
+.lesson-btn[aria-current="true"] .lesson-num{color:var(--felt)}
+.lesson-title{font-weight:600;font-size:.92rem;line-height:1.3}
+.dots{grid-column:2;display:flex;gap:4px;margin-top:4px}
+.dots i{width:14px;height:4px;border-radius:2px;background:var(--line)}
+.dots i.done{background:var(--ok)}
+
+/* Stage */
+.stage{grid-area:stage;padding:20px;display:flex;flex-direction:column;gap:16px}
+.teacher{display:flex;gap:14px;align-items:flex-start}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--ebony);flex:none;display:grid;place-items:center;position:relative}
+.avatar.talking::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--felt);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.4}}
+.teacher-meta{min-width:0;flex:1}
+.eyebrow{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--felt);font-weight:600}
+.step-title{font-family:var(--f-display);font-weight:700;font-size:1.45rem;line-height:1.2;margin:2px 0 0;text-wrap:balance;letter-spacing:-.01em}
+.bubble{background:var(--surface-2);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:16px 18px;font-size:1.02rem;white-space:pre-wrap;max-width:68ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.78rem;padding:3px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.chip b{color:var(--ink);font-weight:600}
+.notes-strip{display:flex;flex-wrap:wrap;gap:5px;padding:2px 0}
+.sheet{border:1px solid var(--line);border-radius:12px;background:var(--ivory);color:#15161B;padding:10px 12px 4px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.sheet-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px;font-size:.78rem;color:#5C606E}
+.sheet-h .lbl{text-transform:uppercase;letter-spacing:.09em;font-weight:600}
+.sheet-h .check{color:#5C606E}
+#sheetSvg{color:#15161B;min-height:60px}
+#sheetSvg svg{display:block}
+#sheetSvg .sh-now,#sheetSvg .sh-now path{fill:#9C2137 !important;stroke:#9C2137}
+#sheetSvg .r-ok,#sheetSvg .r-ok path{fill:#1D8456 !important}
+#sheetSvg .r-bad,#sheetSvg .r-bad path{fill:#C0352E !important}
+#sheetSvg .r-miss,#sheetSvg .r-miss path{fill:#9A9EAD !important}
+.ns{display:inline-flex;align-items:baseline;gap:4px;font-family:var(--f-mono);font-size:.78rem;padding:3px 7px;border-radius:6px;border:1px solid var(--line);background:var(--surface)}
+.ns sup{font-size:.68rem;opacity:.75}
+.ns.R{border-color:color-mix(in srgb,var(--right) 40%,transparent);color:var(--right)}
+.ns.L{border-color:color-mix(in srgb,var(--left) 45%,transparent);color:var(--left)}
+.ns.B{color:var(--ink)}
+.ns.now{background:var(--felt);border-color:var(--felt);color:var(--felt-ink)}
+.ns.past{opacity:.45}
+.ns.r-ok{background:color-mix(in srgb,var(--ok) 16%,var(--surface));border-color:var(--ok);color:var(--ok)}
+.ns.r-bad{background:color-mix(in srgb,var(--bad) 16%,var(--surface));border-color:var(--bad);color:var(--bad)}
+.ns.r-miss{border-style:dashed;border-color:var(--muted);color:var(--muted);text-decoration:line-through}
+.listen{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--surface-2)}
+.listen-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.listen-h h3{font-family:var(--f-display);font-size:1.1rem;margin:0}
+.listen ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px;max-width:68ch}
+.score{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
+.score .big{font-family:var(--f-display);font-weight:700;font-size:2rem;line-height:1}
+.score .big small{font-size:1rem;color:var(--muted);font-weight:500}
+.score .kv{font-size:.9rem;color:var(--muted)} .score .kv b{color:var(--ink);font-family:var(--f-mono);font-weight:500}
+.issues{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px;max-width:68ch}
+.listen audio{width:100%;max-width:420px}
+.legend-r{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:500;font-size:.92rem;line-height:1.2}
+.btn:hover{border-color:var(--muted)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.primary{background:var(--felt);border-color:var(--felt);color:var(--felt-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tempo{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+.tempo input[type=range]{width:140px;accent-color:var(--felt)}
+.tempo output{font-family:var(--f-mono);color:var(--ink);font-variant-numeric:tabular-nums;min-width:4.5ch}
+.check{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.check input{accent-color:var(--felt)}
+.feedback{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px}
+.feedback .grp{display:flex;flex-wrap:wrap;gap:8px}
+.tip{border-left:3px solid var(--felt);padding:10px 14px;background:var(--felt-soft);border-radius:0 10px 10px 0;white-space:pre-wrap;max-width:68ch}
+.tip strong{display:block;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--felt);margin-bottom:2px}
+
+/* Piano */
+.piano-panel{grid-area:piano;padding:16px;display:flex;flex-direction:column;gap:10px}
+.piano-head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted);align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.status{font-family:var(--f-mono);font-size:.85rem;min-height:1.4em}
+.status.ok{color:var(--ok)} .status.bad{color:var(--bad)}
+.piano-scroll{overflow-x:auto;border-radius:10px;-webkit-overflow-scrolling:touch}
+.piano{position:relative;display:flex;height:210px;min-width:760px;background:var(--ebony);padding:10px 6px 6px;border-radius:10px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.felt{position:absolute;left:6px;right:6px;top:4px;height:4px;background:#8E1B2E;border-radius:2px}
+.wk{flex:1;position:relative;background:var(--ivory);border:1px solid var(--ivory-edge);border-top:0;border-radius:0 0 6px 6px;margin:0 1px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;transition:background .06s}
+.wk .nm{font-size:.66rem;color:#6A6C75;font-family:var(--f-mono)}
+.wk.c .nm{color:#111;font-weight:600}
+.hide-names .nm{visibility:hidden}
+.bk{position:absolute;top:10px;height:58%;width:2.7%;transform:translateX(-50%);background:linear-gradient(#2A2B31,#0C0C0F);border-radius:0 0 5px 5px;cursor:pointer;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px;box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.bk .nm{font-size:.55rem;color:#9A9CA5;font-family:var(--f-mono)}
+.fg{width:24px;height:24px;border-radius:50%;display:none;place-items:center;font-family:var(--f-mono);font-size:.78rem;font-weight:500;color:#fff;margin-bottom:6px}
+.bk .fg{width:20px;height:20px;font-size:.7rem;margin-bottom:4px}
+.hl-R .fg,.hl-L .fg{display:grid}
+.hl-R .fg{background:#2A57C0} .hl-L .fg{background:#A85A0C}
+.wk.hl-R{background:#DCE6FC} .wk.hl-L{background:#FBE7CF}
+.bk.hl-R{background:linear-gradient(#3B63C8,#1E3D8F)} .bk.hl-L{background:linear-gradient(#B86B1E,#7A440B)}
+.wk.down{background:#D5D6DA !important} .bk.down{background:#444 !important}
+.wk.ok{background:#BFEBD5 !important} .bk.ok{background:#1D8456 !important}
+.wk.bad{background:#F8C9C5 !important} .bk.bad{background:#C0352E !important}
+.kbd-hint{font-size:.78rem;color:var(--muted)}
+.kbd-hint kbd{font-family:var(--f-mono);font-size:.72rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface-2)}
+
+/* Chat */
+.chat{grid-area:chat;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding-right:2px}
+.msg{padding:9px 12px;border-radius:12px;white-space:pre-wrap;font-size:.92rem;max-width:92%}
+.msg.t{background:var(--surface-2);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+.msg.u{background:var(--right-soft);align-self:flex-end;border-top-right-radius:4px}
+.suggest{display:flex;flex-wrap:wrap;gap:6px}
+.suggest button{font-size:.8rem;border:1px dashed var(--line);background:none;border-radius:999px;padding:4px 10px;cursor:pointer;color:var(--muted);text-align:left}
+.suggest button:hover{color:var(--ink);border-color:var(--muted)}
+.ask{display:flex;gap:6px}
+.ask textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--surface-2);height:44px}
+.note{font-size:.8rem;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.faq details{border-top:1px solid var(--line);padding:10px 2px}
+.faq details:first-of-type{border-top:0}
+.faq summary{cursor:pointer;font-weight:600;font-size:.92rem}
+.faq p{margin:8px 0 0;font-size:.9rem;color:var(--ink);white-space:pre-wrap}
+.rec-dot{width:10px;height:10px;border-radius:50%;background:var(--bad);display:inline-block;animation:pulse 1s ease-in-out infinite}
+.meter{display:inline-block;vertical-align:middle;width:120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ok)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" fill="#FCFCF9"/><g fill="#1A1B20"><rect x="5.6" y="4" width="2.2" height="9"/><rect x="9.6" y="4" width="2.2" height="9"/><rect x="15.6" y="4" width="2.2" height="9"/></g><g stroke="#C9CAD0" stroke-width=".6"><path d="M6.7 13v7M10.7 13v7M13.3 4v16M16.7 13v7"/></g></svg>
+      </div>
+      <div>
+        <h1>Piyano Hocam</h1>
+        <p>Kişisel piyano derslerin. Hocan anlatır, sen kendi piyanonda çalarsın.</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statDone">0 / 0</b><span>Tamamlanan adım</span></div>
+      <div class="stat"><div class="bar"><i id="statBar"></i></div><span>İlerleme</span></div>
+      <div class="stat"><b id="statStreak">0 gün</b><span>Üst üste çalışma</span></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <nav class="panel lessons" aria-label="Dersler">
+      <h2 class="panel-h">Ders planın</h2>
+      <ul class="lesson-list" id="lessonList"></ul>
+    </nav>
+
+    <section class="panel stage" aria-label="Ders">
+      <div class="teacher">
+        <div class="avatar" id="avatar" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FCFCF9" stroke-width="1.6" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="#FCFCF9"/><circle cx="16.5" cy="16" r="2.5" fill="#FCFCF9"/></svg>
+        </div>
+        <div class="teacher-meta">
+          <div class="eyebrow" id="eyebrow">Ders 1 · Adım 1/3</div>
+          <h2 class="step-title" id="stepTitle">Hoş geldin</h2>
+        </div>
+      </div>
+      <div class="bubble" id="bubble" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <div class="sheet" id="sheet" hidden>
+        <div class="sheet-h"><span class="lbl" id="sheetLbl">Nota</span><label class="check"><input type="checkbox" id="showNames"> Nota adlarını da yaz</label></div>
+        <div id="sheetSvg" role="img" aria-label="Bu adımın notası"></div>
+      </div>
+      <div class="notes-strip" id="strip" aria-label="Çalınacak notalar"></div>
+      <div class="tip" id="tip" hidden><strong>Hocanın ipucu</strong><span id="tipText"></span></div>
+
+      <div class="controls">
+        <button class="btn primary" id="btnDemo" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg><span>Hoca çalsın</span></button>
+        <button class="btn primary" id="btnListen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Hoca dinlesin</span></button>
+        <button class="btn" id="btnPractice" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v7M12 6v7M16 6v7"/></svg><span>Ekranda dene</span></button>
+        <button class="btn" id="btnMetro" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 3h6l4 18H5z"/><path d="M12 17l5-10"/></svg><span>Metronom</span></button>
+        <button class="btn" id="btnSpeak" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg><span>Sesli anlat</span></button>
+      </div>
+      <div class="tempo">
+        <label for="tempo">Tempo</label>
+        <input type="range" id="tempo" min="40" max="140" step="2" value="72">
+        <output id="tempoOut" for="tempo">72 bpm</output>
+        <label class="check"><input type="checkbox" id="loop"> Tekrarla</label>
+        <label class="check" id="autoSpeakWrap" hidden><input type="checkbox" id="autoSpeak"> Hoca her adımı sesli anlatsın</label>
+      </div>
+
+      <div class="listen" id="listen" hidden>
+        <div class="listen-h"><h3>Hoca seni dinlesin</h3><button class="btn ghost" id="listenClose" type="button">Kapat</button></div>
+        <ol>
+          <li>Telefonu ya da bilgisayarı piyanonun üstüne veya yanına koy.</li>
+          <li><b>Canlı dinle</b>'ye bas. İlk seferde mikrofon izni istenir, izin ver.</li>
+          <li>Adımı <b>bir kez</b> baştan sona çal, bitince <b>Bitir</b>'e bas. Metronomu kapalı tut.</li>
+        </ol>
+        <p class="note">İstersen telefonunun ses kaydedicisiyle kaydedip <b>Kaydını yükle</b> ile de gönderebilirsin.</p>
+        <div class="controls">
+          <button class="btn primary" id="recLive" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Canlı dinle</span></button>
+          <span id="recState" class="note" hidden><span class="rec-dot"></span> <span id="recTime">0:00</span> <span class="meter"><i id="recMeter"></i></span></span>
+          <label class="btn" for="recFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Kaydını yükle</label>
+          <input type="file" id="recFile" accept="audio/*,video/*" class="sr">
+          <span class="note" id="recName"></span>
+        </div>
+        <div id="listenOut" aria-live="polite"></div>
+        <audio id="recAudio" controls hidden></audio>
+        <p class="note">Hoca dinleyerek değerlendirir. Gürültülü ortamda, pedallı çalışta ya da çok hızlı pasajlarda yanılabilir. Bir sonuç sana yanlış geliyorsa bir kez daha kaydet.</p>
+      </div>
+
+      <div class="feedback">
+        <div class="grp">
+          <button class="btn primary" id="btnDone" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg><span>Piyanoda çaldım</span></button>
+          <button class="btn" id="btnHard" type="button">Zorlandım, ipucu ver</button>
+        </div>
+        <div class="grp">
+          <button class="btn ghost" id="btnPrev" type="button">Önceki adım</button>
+          <button class="btn ghost" id="btnNext" type="button">Sonraki adım</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel piano-panel" aria-label="Klavye">
+      <div class="piano-head">
+        <div class="legend">
+          <span><i class="sw" style="background:var(--key-r)"></i>Sağ el</span>
+          <span><i class="sw" style="background:var(--key-l)"></i>Sol el</span>
+          <span>Rakamlar: parmak numarası</span>
+          <label class="check"><input type="checkbox" id="names" checked> Nota adları</label>
+        </div>
+        <div class="status" id="status" aria-live="polite"></div>
+      </div>
+      <div class="piano-scroll" id="pianoScroll"><div class="piano" id="piano"><div class="felt"></div></div></div>
+      <div class="kbd-hint">Bilgisayar klavyesiyle de çalabilirsin: <kbd>Z</kbd>–<kbd>M</kbd> alt oktav, <kbd>A</kbd>–<kbd>L</kbd> orta oktav (orta Do = <kbd>A</kbd>), siyah tuşlar <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd>.</div>
+    </section>
+
+    <aside class="panel chat faq" aria-label="Hocanın notları">
+      <h2 class="panel-h">Hocanın notları</h2>
+      <details><summary>Başparmak geçişinde elim zıplıyor, ne yapmalıyım?</summary><p>Bu çok yaygın. Geçişi tek başına, çok yavaş çalış: sağ elde Mi (3) - Fa (1) - Mi (3) - Fa (1).
+• Bileğin yatay kalsın, dirseğini yana açma.
+• Başparmak, önceki nota çalınırken avucun altında hazırlanmaya başlasın.
+• Elin değil sadece başparmağın hareket ettiğini aynada kontrol et.</p></details>
+      <details><summary>Günde ne kadar çalışmalıyım?</summary><p>Her gün 20-30 dakika, haftada bir gün 2 saatten çok daha etkilidir.
+• 5 dk gam, 5 dk akor, 5 dk nota okuma, 10-15 dk parça.
+• Yorulduğunda ya da elin gerildiğinde mola ver.
+• Haftada bir gün dinlenmek de öğrenmenin parçasıdır.</p></details>
+      <details><summary>Hata yapınca baştan mı başlamalıyım?</summary><p>Hayır. Baştan başlamak, kolay kısmı tekrar tekrar çalıp zor kısmı hep az çalışmak demek.
+• Hatanın olduğu iki-üç notayı ayrı çıkar ve 5 kez yavaşça çal.
+• Sonra hatanın bir ölçü öncesinden başlayıp devam et.
+• En son parçanın tamamını çal.</p></details>
+      <details><summary>Nota okumayı nasıl hızlandırırım?</summary><p>Her gün 5 dakika, daha önce hiç görmediğin çok kolay bir nota çal (deşifre).
+• Notaları tek tek değil, aralık olarak oku: &quot;bir üst&quot;, &quot;iki üst&quot;...
+• Gözün çaldığın notadan biraz ileride olsun.
+• Durmamaya çalış. Yanlış nota çalmak, durmaktan daha iyidir.</p></details>
+      <details><summary>Elim ya da bileğim ağrıyor, normal mi?</summary><p>Hafif yorgunluk normaldir ama ağrı değildir.
+• Hemen dur, elini salla ve gevşet.
+• Omuzların ve bileğin gergin mi, tabure yüksekliği doğru mu kontrol et.
+• Ağrı devam ediyorsa çalışmaya ara ver ve bir doktora görün.</p></details>
+      <details><summary>Hangi müzik türüyle devam etsem?</summary><p>Sevdiğin üç şarkıyı düşün. Çoğu pop ya da film müziğiyse akorlar ve eşlik üzerine gitmek seni hızlı mutlu eder. Klasik seviyorsan nota okuma ve kolay klasik parçalarla devam et.
+Karar verdiğinde Claude&#x27;a yaz, sana o türde yeni dersler hazırlansın.</p></details>
+      <details><summary>Hoca beni yanlış duyuyor gibi</summary><p>Dinleme özelliği tahmin yapar, bazen yanılabilir.
+• Sessiz bir odada, pedalsız çal.
+• Telefonu piyanonun üstüne ya da yanına koy.
+• Metronomu kapat, çünkü tıkırtıları nota sanabilir.
+• Çok hızlı çalıyorsan biraz yavaşla.</p></details>
+    </aside>
+  </div>
+</div>
+
+<script src="abcjs-basic-min.js"></script>
+<script id="analysis">
+/* Kayıt analizi: saf fonksiyonlar, DOM yok. */
+(function(root){
+"use strict";
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const a=i+k,b=a+len/2;const xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}
+}
+const hannCache={};
+function hann(n){if(!hannCache[n]){const w=new Float64Array(n);for(let i=0;i<n;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/(n-1));hannCache[n]=w;}return hannCache[n];}
+function spectrum(x,start,n){
+  const re=new Float64Array(n),im=new Float64Array(n),w=hann(n);
+  for(let i=0;i<n;i++){const k=start+i;re[i]=(k>=0&&k<x.length)?x[k]*w[i]:0;}
+  fft(re,im);const m=new Float64Array(n/2);for(let k=0;k<n/2;k++)m[k]=Math.sqrt(Math.hypot(re[k],im[k]));return m;
+}
+const MLO=43,MHI=92;
+function freq(m){return 440*Math.pow(2,(m-69)/12);}
+function salience(S,sr,n){
+  const out={};let mx=1e-9;
+  for(let m=MLO;m<=MHI;m++){let s=0;
+    for(let h=1;h<=6;h++){const f=freq(m)*h;const lo=Math.floor(f*Math.pow(2,-.4/12)*n/sr),hi=Math.ceil(f*Math.pow(2,.4/12)*n/sr);
+      if(hi>=S.length)break;let p=0;for(let k=Math.max(1,lo);k<=hi;k++)if(S[k]>p)p=S[k];s+=Math.pow(.8,h-1)*p;}
+    out[m]=s;if(s>mx)mx=s;}
+  for(const k in out)out[k]/=mx;return out;
+}
+function median(a){const b=a.slice().sort((p,q)=>p-q);return b[b.length>>1];}
+function analyze(x,sr){
+  const N1=1024,H=256,w=hann(N1);
+  const frames=Math.max(0,Math.floor((x.length-N1)/H)+1);
+  const prev=new Float64Array(N1/2),flux=new Float64Array(frames),rms=new Float64Array(frames);
+  const re=new Float64Array(N1),im=new Float64Array(N1);
+  for(let f=0;f<frames;f++){let e=0;
+    for(let i=0;i<N1;i++){const v=x[f*H+i];re[i]=v*w[i];im[i]=0;e+=v*v;}
+    rms[f]=Math.sqrt(e/N1);fft(re,im);let s=0;
+    for(let k=1;k<N1/2;k++){const lm=Math.log(1+100*Math.hypot(re[k],im[k]));const d=lm-prev[k];if(d>0&&f>0)s+=d;prev[k]=lm;}
+    flux[f]=s;}
+  let maxF=0,maxR=0;for(let f=0;f<frames;f++){if(flux[f]>maxF)maxF=flux[f];if(rms[f]>maxR)maxR=rms[f];}
+  const fluxArr=Array.from(flux),gap=Math.round(.07*sr/H),onsets=[];
+  for(let f=1;f<frames-1;f++){
+    const th=1.5*median(fluxArr.slice(Math.max(0,f-10),f+11))+.06*maxF;
+    if(flux[f]<=th)continue;let peak=true;
+    for(let d=-3;d<=3;d++){if(d&&f+d>=0&&f+d<frames&&flux[f+d]>flux[f]){peak=false;break;}}
+    if(!peak)continue;let e=0;for(let d=0;d<6&&f+d<frames;d++)e=Math.max(e,rms[f+d]);
+    if(e<.06*maxR)continue;
+    const before=rms[Math.max(0,f-3)];if(e<1.15*before)continue;
+    if(onsets.length&&f-onsets[onsets.length-1].f<gap){if(flux[f]>onsets[onsets.length-1].v)onsets[onsets.length-1]={f,v:flux[f]};continue;}
+    onsets.push({f,v:flux[f]});}
+  const N2=4096;
+  return onsets.map(o=>{
+    const os=o.f*H+N1/2;
+    const A=spectrum(x,os+Math.round(.02*sr),N2),B=spectrum(x,os-N2-Math.round(.01*sr),N2);
+    const S=new Float64Array(A.length);for(let k=0;k<A.length;k++)S[k]=Math.max(0,A[k]-.9*B[k])+.25*A[k];
+    return {time:os/sr,sal:salience(S,sr,N2)};
+  });
+}
+function related(m){return [m,m+12,m-12,m+24,m-24,m+19,m-19,m+28,m+31];}
+function topHeard(sal){
+  const ms=Object.keys(sal).map(Number).sort((a,b)=>sal[b]-sal[a]);const out=[ms[0]];
+  for(const m of ms.slice(1)){if(sal[m]<.7)break;if(!out.some(o=>related(o).includes(m))){out.push(m);if(out.length>=3)break;}}
+  return out;
+}
+function matchCost(group,o){
+  const G=group.notes.map(n=>n.m);const vals=G.map(m=>o.sal[m]||0);
+  const mean=vals.reduce((a,b)=>a+b,0)/vals.length,mn=Math.min(...vals),q=.5*mean+.5*mn;
+  const rel=new Set(G.flatMap(related));let wr=0;
+  for(const k in o.sal){const m=+k;if(!rel.has(m)&&o.sal[m]>wr)wr=o.sal[m];}
+  return Math.min(1.2,Math.max(0,1-q+.6*Math.max(0,wr-q)));
+}
+function align(ev,ons){
+  const N=ev.length,M=ons.length,GE=.75,GO=.55;
+  const D=[],P=[];for(let i=0;i<=N;i++){D.push(new Float64Array(M+1));P.push(new Uint8Array(M+1));}
+  for(let i=1;i<=N;i++){D[i][0]=i*GE;P[i][0]=1;}for(let j=1;j<=M;j++){D[0][j]=j*GO;P[0][j]=2;}
+  const C=[];for(let i=0;i<N;i++){C.push(ons.map(o=>matchCost(ev[i],o)));}
+  for(let i=1;i<=N;i++)for(let j=1;j<=M;j++){
+    const a=D[i-1][j-1]+C[i-1][j-1],b=D[i-1][j]+GE,c=D[i][j-1]+GO;
+    if(a<=b&&a<=c){D[i][j]=a;P[i][j]=0;}else if(b<=c){D[i][j]=b;P[i][j]=1;}else{D[i][j]=c;P[i][j]=2;}}
+  const res=new Array(N),extra=[];let i=N,j=M;
+  while(i>0||j>0){const p=P[i][j];
+    if(i>0&&j>0&&p===0){const c=C[i-1][j-1];res[i-1]={status:c<=.45?"ok":"bad",j:j-1,time:ons[j-1].time,heard:topHeard(ons[j-1].sal)};i--;j--;}
+    else if(i>0&&(j===0||p===1)){res[i-1]={status:"miss"};i--;}
+    else{extra.push(j-1);j--;}}
+  return {res,extra:extra.reverse()};
+}
+function tempoFit(ev,res){
+  const pts=[];res.forEach((r,i)=>{if(r.status!=="miss")pts.push([ev[i].t,r.time,i]);});
+  if(pts.length<4)return null;
+  const n=pts.length,mx=pts.reduce((s,p)=>s+p[0],0)/n,my=pts.reduce((s,p)=>s+p[1],0)/n;
+  let sxx=0,sxy=0;pts.forEach(p=>{sxx+=(p[0]-mx)**2;sxy+=(p[0]-mx)*(p[1]-my);});
+  if(sxx===0)return null;const b=sxy/sxx,a=my-b*mx;if(b<=0)return null;
+  const resid=pts.map(p=>({i:p[2],r:(p[1]-a-b*p[0])/b}));
+  const sd=Math.sqrt(resid.reduce((s,q)=>s+q.r*q.r,0)/n);
+  let worst=resid[0];resid.forEach(q=>{if(Math.abs(q.r)>Math.abs(worst.r))worst=q;});
+  return {bpm:60/b,sd,worst};
+}
+root.PH_Analysis={analyze,align,tempoFit};
+})(typeof window!=="undefined"?window:globalThis);
+</script>
+<script>
+(function(){
+"use strict";
+/* ---------- Notalar ---------- */
+const TR = {C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
+const SEMI = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function midi(n){const m=/^([A-G])(#?)(\d)$/.exec(n);return (+m[3]+1)*12+SEMI[m[1]]+(m[2]?1:0);}
+const PCS=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+function nameOf(m){return PCS[m%12]+(Math.floor(m/12)-1);}
+function trName(m){const p=PCS[m%12];return TR[p[0]]+(p[1]?"#":"");}
+const LOW=48, HIGH=84; // C3..C6
+
+/* ---------- Ders verisi ---------- */
+function seq(h, notes, fingers, durs, t0){
+  const ns=notes.trim().split(/\s+/), fs=fingers.trim().split(/\s+/);
+  let t=t0||0; const out=[];
+  ns.forEach((n,i)=>{const d=durs?(Array.isArray(durs)?durs[i]:durs):1; out.push({t,notes:[{m:midi(n),f:+fs[i],h,d}]}); t+=d;});
+  return out;
+}
+function chords(h, list, t0){
+  let t=t0||0; const out=[];
+  list.forEach(c=>{const ns=c[0].split(" "),fs=c[1].split(" "),d=c[2]; out.push({t,notes:ns.map((n,i)=>({m:midi(n),f:+fs[i],h,d}))}); t+=d;});
+  return out;
+}
+function merge(...lists){
+  const map=new Map();
+  lists.flat().forEach(e=>{const k=Math.round(e.t*1000); if(!map.has(k)) map.set(k,{t:e.t,notes:[]}); map.get(k).notes.push(...e.notes);});
+  return [...map.values()].sort((a,b)=>a.t-b.t);
+}
+const scaleRup="C4 D4 E4 F4 G4 A4 B4 C5", scaleRupF="1 2 3 1 2 3 4 5";
+const scaleRdn="B4 A4 G4 F4 E4 D4 C4", scaleRdnF="4 3 2 1 3 2 1";
+const scaleLup="C3 D3 E3 F3 G3 A3 B3 C4", scaleLupF="5 4 3 2 1 3 2 1";
+const scaleLdn="B3 A3 G3 F3 E3 D3 C3", scaleLdnF="2 3 1 2 3 4 5";
+const twoHandScale=merge(seq("R",scaleRup+" "+scaleRdn,scaleRupF+" "+scaleRdnF),seq("L",scaleLup+" "+scaleLdn,scaleLupF+" "+scaleLdnF));
+const odeA="E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4", odeAF="3 3 4 5 5 4 3 2 1 1 2 3 3 2 2", odeAD=[1,1,1,1,1,1,1,1,1,1,1,1,1.5,.5,2];
+const odeB="E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4", odeBF="3 3 4 5 5 4 3 2 1 1 2 3 2 1 1";
+const odeR=seq("R",odeA+" "+odeB,odeAF+" "+odeBF,odeAD.concat(odeAD));
+const odeL=seq("L","C3 G3 C3 G3 C3 G3 C3 G3 C3","5 1 5 1 5 1 5 1 5",[4,4,4,4,4,4,4,2,2]);
+const q=1,e=.5;
+
+const LESSONS=[
+ {id:"hazirlik",title:"Hazırlık: oturuş ve eller",steps:[
+  {title:"Hoş geldin",hands:"—",say:"Merhaba, hoş geldin! Bugünden itibaren birlikte çalışacağız. Daha önce ders aldığını ve nota okuyabildiğini biliyorum. Bu yüzden temeli hızlıca tazeleyip gamlara, akorlara ve ilk parçalarına geçeceğiz.\n\nHer adımda önce ben anlatacağım. İstersen \"Hoca çalsın\" ile nasıl duyulması gerektiğini dinlersin. Sonra kendi piyanonda denersin. Rahat çalabildiğinde \"Piyanoda çaldım\" düğmesine bas, birlikte bir sonraki adıma geçelim.",
+   tip:"Acele etme. Her gün 20 dakika çalışmak, haftada bir gün 2 saat çalışmaktan çok daha etkilidir."},
+  {title:"Doğru oturuş",hands:"—",say:"Önce oturuş. Taburenin ön yarısına otur. Sırtın dik olsun ama gerilme. Dirseklerin klavyeyle aynı hizada ya da biraz üstünde dursun, ayakların yere tam bassın.\n\nŞimdi ellerini dizlerinin üstüne bırak ve nasıl doğal kıvrıldıklarına bak. Piyanoda da eller tam böyle, avucunda küçük bir portakal tutuyormuş gibi yuvarlak durmalı. Omuzlarını bir kez kaldırıp bırak ve gevşe.",
+   tip:"Bileklerin aşağı düşüyorsa tabure alçak demektir. Tabureyi yükselt ya da altına kalın bir kitap koy."},
+  {title:"Parmak numaraları",hands:"Sağ el",bpm:80,ev:seq("R","C4 D4 E4 F4 G4","1 2 3 4 5"),
+   say:"Parmak numaralarını hatırlayalım: başparmak 1, işaret 2, orta 3, yüzük 4, serçe 5. İki elde de aynı.\n\nAşağıdaki klavyede sağ elin ortadaki Do'da nasıl durduğunu görüyorsun. Mavi tuşlar sağ eli, turuncu tuşlar sol eli gösterir. Tuşların üstündeki rakam hangi parmakla basacağını söyler. Dinle, sonra kendi piyanonda parmaklarını bu beş tuşa yerleştir.",
+   tip:"Parmaklarının ucuyla bas, düz parmakla değil. Tırnağın hemen arkasındaki yumuşak kısım tuşa değmeli."}
+ ]},
+ {id:"pozisyon",title:"Do pozisyonu ısınması",steps:[
+  {title:"Sağ el: Do'dan Sol'e",hands:"Sağ el",bpm:72,ev:seq("R","C4 D4 E4 F4 G4 F4 E4 D4 C4","1 2 3 4 5 4 3 2 1"),
+   say:"Isınmayla başlayalım. Sağ elin Do pozisyonunda: Do-Re-Mi-Fa-Sol diye çık, sonra geri in. Her nota aynı uzunlukta ve aynı yükseklikte sesle çıksın.\n\nBir parmağı kaldırırken diğeri tuşa basmış olsun, notalar birbirine bağlansın. Buna legato denir. Metronomu aç ve 5 kez tekrarla.",
+   tip:"Serçe parmağın (5) zayıf olabilir. Ona basarken elini hafifçe o yöne yatır ki parmak çökmesin."},
+  {title:"Sol el: aynı alıştırma",hands:"Sol el",bpm:66,ev:seq("L","C3 D3 E3 F3 G3 F3 E3 D3 C3","5 4 3 2 1 2 3 4 5"),
+   say:"Şimdi sol el. Serçe parmağın (5), ortadaki Do'nun bir oktav altındaki Do'da. 5-4-3-2-1 ile Do'dan Sol'e çık, sonra geri dön.\n\nSol el genelde daha zayıftır. Biraz daha yavaş başlaman çok normal.",
+   tip:"4. ve 5. parmaklar arasında ses farkı oluyorsa sadece 5-4-5-4 diye on kez çal. Sesler eşitlenene kadar yavaş kal."},
+  {title:"İki el birlikte",hands:"İki el",bpm:60,ev:merge(seq("R","C4 D4 E4 F4 G4 F4 E4 D4 C4","1 2 3 4 5 4 3 2 1"),seq("L","C3 D3 E3 F3 G3 F3 E3 D3 C3","5 4 3 2 1 2 3 4 5")),
+   say:"İki el birlikte, aynı anda. İki el aynı notaları bir oktav arayla çalıyor ama parmak numaraları ters: sağ el 1 ile başlarken sol el 5 ile başlıyor.\n\nİlk denemede kafa karıştırabilir. Çok yavaş başla.",
+   tip:"Önce sadece iki notayı birlikte çal: Do-Re ve geri. Oturunca her seferinde bir nota ekle."}
+ ]},
+ {id:"gam-sag",title:"Do majör gamı: sağ el",steps:[
+  {title:"Başparmak geçişi",hands:"Sağ el",bpm:60,ev:seq("R",scaleRup,scaleRupF),
+   say:"Şimdi bir oktavlık gam. Sağ elle Do-Re-Mi'yi 1-2-3 ile çal. Mi'den sonra başparmağın 3. parmağın altından geçip Fa'ya gider. Sonra 2-3-4-5 ile Sol, La, Si ve Do'ya kadar çıkarsın.\n\nEn önemli an başparmak geçişi. Elin zıplamasın, dirseğin yana açılmasın. Mi çalınırken başparmak altta hazırlanmaya başlasın.",
+   tip:"Geçişi tek başına çalış: Mi (3) - Fa (1) - Mi (3) - Fa (1). On kez, çok yavaş. Bileğin yatay kalsın, sadece başparmak hareket etsin."},
+  {title:"Gam: çıkış ve iniş",hands:"Sağ el",bpm:72,ev:seq("R",scaleRup+" "+scaleRdn,scaleRupF+" "+scaleRdnF),
+   say:"Şimdi aynı gamı aşağı da çal. İnerken Do'dan Fa'ya kadar 5-4-3-2-1 ile gelirsin. Sonra 3. parmak başparmağın üstünden aşıp Mi'ye geçer ve 3-2-1 ile Do'ya inersin.\n\nÇıkış ve inişi arka arkaya, durmadan 3 kez çal.",
+   tip:"İnişteki geçiş (Fa'dan Mi'ye) çıkıştakinden kolaydır ama elin yana kaymaya meyillidir. 3. parmak kemer gibi başparmağın üstünden geçsin."}
+ ]},
+ {id:"gam-sol",title:"Do majör gamı: sol el",steps:[
+  {title:"Sol el gamı",hands:"Sol el",bpm:60,ev:seq("L",scaleLup+" "+scaleLdn,scaleLupF+" "+scaleLdnF),
+   say:"Sol el gamı, sağ elin aynası gibidir. Çıkarken 5-4-3-2-1 ile Do'dan Sol'e gidersin. Sonra 3. parmak başparmağın üstünden aşıp La'ya geçer, 2-1 ile Si ve Do'ya varırsın.\n\nİnerken tersi: 1-2-3 ile Do, Si, La. Sonra başparmak 3'ün altından geçip Sol'e gider ve 2-3-4-5 ile Do'ya inersin.",
+   tip:"Sol el geçişini ayrıca çalış: Sol (1) - La (3) - Sol (1) - La (3). Kolun değil sadece parmağın hareket ettiğinden emin ol."}
+ ]},
+ {id:"gam-iki",title:"Gam: iki el birlikte",steps:[
+  {title:"Yavaş ve dikkatli",hands:"İki el",bpm:52,ev:twoHandScale,
+   say:"Şimdi en zor ama en öğretici kısım: iki el birlikte gam. Dikkat et, iki elin parmak geçişleri farklı yerlere denk geliyor. Çıkarken sağ el Fa'da, sol el La'da geçiş yapıyor.\n\nBunu bilerek çal. Önce sadece çıkışı, sonra sadece inişi çalış. Hatasız olunca ikisini birleştir.",
+   tip:"Geçişlerin yerini yüksek sesle söyle: \"Sağ geçiyor... sol geçiyor...\" Bu, beynine sırayı öğretir. Hız sonra kendiliğinden gelir."},
+  {title:"Tempoyu artır",hands:"İki el",bpm:72,ev:twoHandScale,
+   say:"Yavaş tempoda hatasız çalabiliyorsan şimdi biraz hızlanalım. Metronomu 60'a, sonra 66'ya, en son 72'ye getir. Her tempoda iki kez hatasız çalmadan bir üstüne geçme.\n\nİki elin notaları tam aynı anda duyulmalı. Biri önden gidiyorsa yavaşla.",
+   tip:"Hata yaptığın yerde durup baştan başlama. Sadece hatalı iki notayı beş kez çal, sonra gamın tamamına dön."}
+ ]},
+ {id:"akor",title:"İlk akorlar",steps:[
+  {title:"Do, Fa ve Sol majör",hands:"Sağ el",bpm:66,ev:chords("R",[["C4 E4 G4","1 3 5",2],["C4 E4 G4","1 3 5",2],["F4 A4 C5","1 3 5",2],["F4 A4 C5","1 3 5",2],["G4 B4 D5","1 3 5",2],["G4 B4 D5","1 3 5",2],["C4 E4 G4","1 3 5",4]]),
+   say:"Akor, aynı anda çalınan üç ya da daha fazla notadır. Majör akorun formülü basit: kök nota, onun iki ses yukarısı ve bir iki ses daha yukarısı. Do majör Do-Mi-Sol'dür ve 1-3-5 parmaklarla çalınır.\n\nAynı el şeklini bozmadan Fa majöre (Fa-La-Do) ve Sol majöre (Sol-Si-Re) kaydır. Üç parmak tuşa aynı anda değsin, akor tek bir ses gibi duyulsun.",
+   tip:"Notalar dağınık çıkıyorsa, basmadan önce üç parmağını tuşların üstüne koy. Sonra tek bir hareketle, bilekten hafifçe bas."},
+  {title:"Do - Fa - Sol - Do",hands:"İki el",bpm:66,ev:merge(chords("R",[["C4 E4 G4","1 3 5",4],["C4 F4 A4","1 3 5",4],["B3 D4 G4","1 2 5",4],["C4 E4 G4","1 3 5",4]]),seq("L","C3 F3 G3 C3","5 2 1 5",4)),
+   say:"Şimdi bu akorları birbirine bağlayalım. Pop şarkılarının ve film müziklerinin çoğu bu dört akorlu sıranın üzerine kurulu: Do - Fa - Sol - Do.\n\nSağ elin fazla hareket etmesin diye akorların notalarını yer değiştiriyoruz. Buna çevrim denir. Fa akorunu Do-Fa-La, Sol akorunu Si-Re-Sol olarak çalıyorsun, böylece elin neredeyse yerinden kalkmıyor. Sol el sadece akorun kök notasını, yani en kalın sesi çalıyor.",
+   tip:"Önce sağ el akorlarını tek başına, sonra sol el bas notalarını tek başına çal. Birleştirirken akorlar arasında durup düşünmek serbest."}
+ ]},
+ {id:"nese",title:"İlk melodi: Neşeye Övgü",steps:[
+  {title:"Sağ el melodisi",hands:"Sağ el",bpm:96,ev:odeR,
+   say:"İlk parçamız: Beethoven'ın 9. Senfonisi'nden Neşeye Övgü. Bu melodi tamamen Do pozisyonunda, sağ elin hiç yerinden kalkmıyor.\n\nDikkat etmen gereken tek yer ritim: her cümlenin sonundaki noktalı nota. İlk cümlenin sonunda Mi biraz uzun, ardından gelen Re kısa, son Re ise iki vuruş.",
+   tip:"Melodiyi önce mırıldanarak söyle, sonra çal. Kulağın melodiyi bilirse parmakların çok daha kolay takip eder."},
+  {title:"Sol el bas notalarıyla",hands:"İki el",bpm:88,ev:merge(odeR,odeL),
+   say:"Şimdi sol eli ekleyelim. Sol el her ölçünün başında tek bir uzun nota basıyor: Do ya da Sol. Bu, melodinin altında bir zemin oluşturur.\n\nSol el notasını basıp ölçü boyunca tutuyor, sağ el ise melodiye devam ediyor. Sol el basarken sağ elin duraksamamasına dikkat et.",
+   tip:"Sol elin tuttuğu notayı erken bırakıyorsan, ölçüyü \"bir-iki-üç-dört\" diye sayarak çal ve sol eli \"dört\"ün sonunda kaldır."}
+ ]},
+ {id:"menuet",title:"Menuet, Sol majör (Petzold)",steps:[
+  {title:"İlk 4 ölçü",hands:"Sağ el",bpm:84,meter:3,key:"G",ev:seq("R","D5 G4 A4 B4 C5 D5 G4 G4 E5 C5 D5 E5 F#5 G5 G4 G4","5 1 2 3 4 5 1 1 3 1 2 3 4 5 1 1",[q,e,e,e,e,q,q,q,q,e,e,e,e,q,q,q]),
+   say:"Şimdi gerçek bir klasik parça: Christian Petzold'un Sol majör Menueti. Uzun yıllar Bach'ın sanıldığı için \"Bach Menueti\" olarak da bilinir. 3/4'lüktür, yani her ölçüde üç vuruş var: bir-iki-üç.\n\nİlk Re'yi 5. parmakla çal, sonra başparmakla Sol'e in. Üçüncü ölçüde el kayıyor: Mi'yi 3. parmakla çal ki Fa# ve Sol'e yetişebilesin. Fa# siyah tuştur, unutma.",
+   tip:"Her ölçünün ilk vuruşunu biraz daha vurgulu çal. Menuet bir danstır, \"BİR-iki-üç\" hissi parçaya hayat verir."},
+  {title:"5-8. ölçüler",hands:"Sağ el",bpm:84,meter:3,key:"G",ev:seq("R","C5 D5 C5 B4 A4 B4 C5 B4 A4 G4 F#4 G4 A4 B4 G4 A4","4 5 4 3 2 3 4 3 2 1 2 1 2 3 1 2",[q,e,e,e,e,q,e,e,e,e,q,e,e,e,e,3]),
+   say:"İkinci cümle. Melodi adım adım aşağı iniyor. Yedinci ölçüde Fa#'ı 2. parmakla çal, sonra başparmak altından geçip Sol'e gitsin. Gamda çalıştığın geçişin aynısı.\n\nSon La üç vuruş boyunca tutulur. Erken bırakma.",
+   tip:"Önce 1-4. ölçüleri, sonra 5-8. ölçüleri ayrı çalış. İkisi de rahat olunca arka arkaya bağla. Sol el partisini istersen Claude'a sor."}
+ ]}
+ ,{id:"gam-g",level:2,title:"Sol majör gamı",steps:[
+  {title:"Sağ el: ilk diyez",hands:"Sağ el",bpm:66,key:"G",ev:seq("R","G4 A4 B4 C5 D5 E5 F#5 G5 F#5 E5 D5 C5 B4 A4 G4","1 2 3 1 2 3 4 5 4 3 2 1 3 2 1"),
+   say:"İkinci seviyeye hoş geldin! Do majörü çok iyi öğrendin, şimdi Sol majöre geçiyoruz. Bu gamda bir siyah tuş var: Fa yerine Fa# çalıyorsun. Notada anahtarın hemen yanındaki diyez işareti bunu söyler. Parçanın her yerindeki Fa'lar Fa# olur.\n\nParmaklar Do majörle tamamen aynı: 1-2-3, başparmak geçişi, 1-2-3-4-5. Başparmak bu sefer Do'ya geçiyor. Fa#'ı 4. parmakla çalarken parmağını siyah tuşun biraz içine uzat.",
+   tip:"Siyah tuşa basarken elin öne kaymasın diye bütün eli birkaç milimetre içeri al. Böylece beyaz tuşlar da rahat kalır."},
+  {title:"Sol el",hands:"Sol el",bpm:60,key:"G",ev:seq("L","G3 A3 B3 C4 D4 E4 F#4 G4 F#4 E4 D4 C4 B3 A3 G3","5 4 3 2 1 3 2 1 2 3 1 2 3 4 5"),
+   say:"Sol elle aynı gam. Yine Do majördeki parmakları kullanıyorsun: 5-4-3-2-1, 3. parmak başparmağın üstünden aşıp Mi'ye, sonra 2 ile Fa#'a, 1 ile Sol'e.\n\nFa#'ı bu sefer 2. parmak çalıyor. Kısa parmaklar siyah tuşta zorlanabilir, acele etme.",
+   tip:"İki elin birlikteki halini de dene: Do majörde yaptığın gibi önce sadece çıkışı, sonra sadece inişi çal."}
+ ]},
+ {id:"minor",level:2,title:"Minör akorlar",steps:[
+  {title:"La, Re ve Mi minör",hands:"Sağ el",bpm:66,ev:chords("R",[["A4 C5 E5","1 3 5",2],["A4 C5 E5","1 3 5",2],["D4 F4 A4","1 3 5",2],["D4 F4 A4","1 3 5",2],["E4 G4 B4","1 3 5",2],["E4 G4 B4","1 3 5",2],["A4 C5 E5","1 3 5",4]]),
+   say:"Majör akorlar parlak ve neşeli duyulur. Minör akorlar ise daha hüzünlü, daha duygusal. Aradaki fark tek bir nota: ortadaki nota yarım ses daha pes.\n\nBugün beyaz tuşlarla çalınan üç minör akoru öğreniyoruz: La minör (La-Do-Mi), Re minör (Re-Fa-La) ve Mi minör (Mi-Sol-Si). El şekli majör akorlarla aynı: 1-3-5. Önce \"Hoca çalsın\" ile dinle ve duygudaki farkı fark et.",
+   tip:"Kulağını eğitmek için Do majör (Do-Mi-Sol) ile La minörü (La-Do-Mi) arka arkaya çal. Hangisi mutlu, hangisi hüzünlü? Bu farkı duymak, ileride şarkıları kulaktan çalmanın temelidir."},
+  {title:"Do - La minör - Re minör - Sol",hands:"İki el",bpm:66,ev:merge(chords("R",[["C4 E4 G4","1 3 5",4],["C4 E4 A4","1 2 5",4],["D4 F4 A4","1 3 5",4],["B3 D4 G4","1 2 5",4]]),seq("L","C3 A3 D3 G3","5 1 4 1",4)),
+   say:"Şimdi majör ve minör akorları karıştıralım. Bu dizi eski şarkılarda ve caz standartlarında çok kullanılır.\n\nSağ el yine en yakın yoldan gidiyor. La minörü Do-Mi-La olarak çalıyorsun, böylece sadece serçe parmak hareket ediyor. Re minörde başparmak bir tuş sağa, Sol'de ise bir tuş sola, Si'ye kayıyor.",
+   tip:"Akorlar arasında hangi parmağın yerinde kaldığına dikkat et. Ortak notayı tutan parmak bir çapa gibidir, el ona göre yerleşir."}
+ ]},
+ {id:"pop",level:2,title:"Pop dizisi: Do - Sol - Lam - Fa",steps:[
+  {title:"Dört sihirli akor",hands:"İki el",bpm:72,ev:merge(chords("R",[["C4 E4 G4","1 3 5",4],["B3 D4 G4","1 2 5",4],["C4 E4 A4","1 2 5",4],["C4 F4 A4","1 3 5",4]]),seq("L","C3 G3 A3 F3","5 1 1 3",4)),
+   say:"Şimdi dünyanın en çok kullanılan akor dizisi: Do - Sol - La minör - Fa. Yüzlerce pop şarkısı tam olarak bu dört akorla çalınır. Bunu öğrendiğinde birçok şarkıya eşlik edebilirsin.\n\nSağ el çok az hareket ediyor. Sol akoru Si-Re-Sol, La minör Do-Mi-La, Fa akoru Do-Fa-La olarak çalınıyor. Sol el her ölçüde akorun kök notasını tutuyor.",
+   tip:"Akor değişimini ölçünün son vuruşunda hazırlamaya başla. \"Dört\" derken elin bir sonraki akorun üstüne gitmeye başlasın."},
+  {title:"Pop ritmiyle",hands:"İki el",bpm:84,ev:merge(chords("R",[["C4 E4 G4","1 3 5",1],["C4 E4 G4","1 3 5",1],["C4 E4 G4","1 3 5",1],["C4 E4 G4","1 3 5",1],["B3 D4 G4","1 2 5",1],["B3 D4 G4","1 2 5",1],["B3 D4 G4","1 2 5",1],["B3 D4 G4","1 2 5",1],["C4 E4 A4","1 2 5",1],["C4 E4 A4","1 2 5",1],["C4 E4 A4","1 2 5",1],["C4 E4 A4","1 2 5",1],["C4 F4 A4","1 3 5",1],["C4 F4 A4","1 3 5",1],["C4 F4 A4","1 3 5",1],["C4 F4 A4","1 3 5",1]]),seq("L","C3 G3 A3 F3","5 1 1 3",4)),
+   say:"Şimdi sağ el akorları her vuruşta tekrar basıyor: bir-iki-üç-dört. Sol el ise her ölçünün başında kök notayı basıp tutuyor. Bu, piyanoda şarkı eşliğinin en temel ritmidir.\n\nAkorlar kısa ve eşit çıksın. Bileğini hafifçe zıplatarak bas, parmaklarını sertleştirme.",
+   tip:"İlk vuruşu biraz daha güçlü, diğer üçünü daha hafif çal. Bu küçük vurgu eşliği hemen müzikal yapar."}
+ ]},
+ {id:"alberti",level:2,title:"Sol el eşliği: kırık akorlar",steps:[
+  {title:"Alberti bası",hands:"Sol el",bpm:66,ev:seq("L","C3 G3 E3 G3 C3 G3 E3 G3 C3 A3 F3 A3 C3 A3 F3 A3 D3 B3 G3 B3 D3 B3 G3 B3 C3 G3 E3 G3 C3 G3 E3 G3","5 1 3 1 5 1 3 1 5 1 2 1 5 1 2 1 5 1 2 1 5 1 2 1 5 1 3 1 5 1 3 1",.5),
+   say:"Akoru her zaman aynı anda basmak zorunda değilsin. Notalarını sırayla çalarsan akor akan bir eşliğe dönüşür. Bunun en ünlü şekli Alberti basıdır. Mozart ve Haydn bu kalıbı çok kullanmıştır.\n\nKalıp şu: en pes nota, en tiz nota, ortadaki nota, yine en tiz nota. Do akorunda Do-Sol-Mi-Sol, parmaklar 5-1-3-1. Fa akorunda Do-La-Fa-La, Sol akorunda Re-Si-Sol-Si.",
+   tip:"Başparmak çok sık çalıyor, o yüzden sesi baskın çıkmasın. Başparmağı hafif, 5. parmağı biraz daha belirgin çal ki bas notası duyulsun."},
+  {title:"Üstüne melodi",hands:"İki el",bpm:60,ev:merge(seq("L","C3 G3 E3 G3 C3 G3 E3 G3 C3 A3 F3 A3 C3 A3 F3 A3 D3 B3 G3 B3 D3 B3 G3 B3 C3 G3 E3 G3 C3 G3 E3 G3","5 1 3 1 5 1 3 1 5 1 2 1 5 1 2 1 5 1 2 1 5 1 2 1 5 1 3 1 5 1 3 1",.5),seq("R","G4 A4 B4 C5","2 3 4 5",4)),
+   say:"Şimdi sol el kırık akorları çalarken sağ el her ölçüde tek bir uzun nota tutuyor: Sol, La, Si, Do. Sağ eli ilk kez sol elin üstünde \"şarkı söyler\" gibi kullanıyorsun.\n\nSağ elin notası sol elden biraz daha güçlü çıkmalı. Melodi her zaman eşlikten öne çıkar.",
+   tip:"Önce sol eli o kadar çok çal ki düşünmeden yapabilesin. Ancak ondan sonra sağ eli ekle."}
+ ]},
+ {id:"hans",level:2,title:"Yeni parça: Küçük Hans",steps:[
+  {title:"Sağ el melodisi",hands:"Sağ el",bpm:100,ev:seq("R","G4 E4 E4 F4 D4 D4 C4 D4 E4 F4 G4 G4 G4 G4 E4 E4 F4 D4 D4 C4 E4 G4 G4 C4","5 3 3 4 2 2 1 2 3 4 5 5 5 5 3 3 4 2 2 1 3 5 5 1",[1,1,2,1,1,2,1,1,1,1,1,1,2,1,1,2,1,1,2,1,1,1,1,4]),
+   say:"Yeni parçamız bir Alman halk şarkısı: Küçük Hans (Hänschen klein). Melodi aşağı doğru iniyor ve yine tamamen Do pozisyonunda, elin yerinden kalkmıyor.\n\nBu sefer parça Sol'den, 5. parmakla başlıyor. Melodiyi çalarken ikilik notaları (iki vuruş) tam say, kısa kesme.",
+   tip:"Aynı notayı iki kez çalarken (Mi-Mi, Re-Re) tuşun tamamen yukarı çıkmasını bekle. Yoksa ikinci nota ses vermez."},
+  {title:"Sol elle birlikte",hands:"İki el",bpm:92,ev:merge(seq("R","G4 E4 E4 F4 D4 D4 C4 D4 E4 F4 G4 G4 G4 G4 E4 E4 F4 D4 D4 C4 E4 G4 G4 C4","5 3 3 4 2 2 1 2 3 4 5 5 5 5 3 3 4 2 2 1 3 5 5 1",[1,1,2,1,1,2,1,1,1,1,1,1,2,1,1,2,1,1,2,1,1,1,1,4]),seq("L","C3 G3 C3 C3 C3 G3 C3 C3","5 1 5 5 5 1 5 5",4)),
+   say:"Sol el her ölçünün başında Do ya da Sol basıyor ve ölçü boyunca tutuyor. Neşeye Övgü'de yaptığının aynısı.\n\nSağ el inerken sol el sabit kalıyor. İki el arasındaki bu bağımsızlık, piyanonun en önemli becerilerinden biri.",
+   tip:"Sol el notasını tutarken sağ eldeki hareketlerin sol eli de oynatmasına izin verme. Sol eli tuşun üstünde hafifçe dinlendir."}
+ ]},
+ {id:"nese2",level:2,title:"Neşeye Övgü, akorlarla",steps:[
+  {title:"Sol el akorları",hands:"İki el",bpm:84,ev:merge(odeR,chords("L",[["C3 E3 G3","5 3 1",4],["D3 G3 B3","5 2 1",4],["C3 E3 G3","5 3 1",4],["D3 G3 B3","5 2 1",4],["C3 E3 G3","5 3 1",4],["D3 G3 B3","5 2 1",4],["C3 E3 G3","5 3 1",4],["D3 G3 B3","5 2 1",2],["C3 E3 G3","5 3 1",2]])),
+   say:"İlk parçana geri dönüyoruz ama bu sefer sol el tek nota yerine tam akor çalıyor: Do akoru (Do-Mi-Sol) ve Sol akoru (Re-Sol-Si).\n\nSol akorunda sol el neredeyse hiç hareket etmiyor: 5. parmak Do'dan Re'ye, 2. parmak Mi'den Sol'e, başparmak Sol'den Si'ye. Melodinin altında artık dolu bir ses var.",
+   tip:"Sol el akorları melodiyi bastırmasın. Sol eli sağ elin yarısı kadar güçlü çal."}
+ ]},
+ {id:"menuet2",level:2,title:"Menuet: 8 ölçü bir arada",steps:[
+  {title:"Baştan sona",hands:"Sağ el",bpm:92,meter:3,key:"G",ev:merge(seq("R","D5 G4 A4 B4 C5 D5 G4 G4 E5 C5 D5 E5 F#5 G5 G4 G4","5 1 2 3 4 5 1 1 3 1 2 3 4 5 1 1",[q,e,e,e,e,q,q,q,q,e,e,e,e,q,q,q]),seq("R","C5 D5 C5 B4 A4 B4 C5 B4 A4 G4 F#4 G4 A4 B4 G4 A4","4 5 4 3 2 3 4 3 2 1 2 1 2 3 1 2",[q,e,e,e,e,q,e,e,e,e,q,e,e,e,e,3],12)),
+   say:"Menuet'in iki parçasını ayrı ayrı öğrendin. Şimdi 8 ölçüyü durmadan, baştan sona çalıyoruz. Tempoyu da biraz artırdık.\n\nDördüncü ölçüden beşinciye geçerken el Sol'den Do'ya sıçrıyor. Bu geçişi önceden düşün, gözün notada bir ölçü ileride olsun.",
+   tip:"Parçanın tamamında hata yaptığın tek bir yer varsa, sadece o ölçüyü ve bir sonrakini beş kez çal. Sonra baştan başla."}
+ ]},
+ {id:"sirada",level:2,title:"Sırada ne var?",steps:[
+  {title:"Kendi yolunu seç",hands:"—",
+   say:"Artık gamları, majör ve minör akorları, pop eşliğini, Alberti basını ve dört parçayı biliyorsun. Bu, kendi müzik zevkine göre ilerleyebileceğin sağlam bir temel.\n\nŞimdi hangi yöne gitmek istediğine karar verme zamanı:\n• Pop ve film müzikleri: akorlarla şarkı eşliği, kulaktan çalma\n• Klasik: Bach, Mozart ve Beethoven'ın kolay parçaları, nota okumayı hızlandırma\n• Türk müziği: makam ve usul hissini piyanoya taşıma\n\nHangisini sevdiğine karar verdiğinde Claude'a yaz. Bu uygulamaya senin seçtiğin türde yeni bir seviye eklensin.",
+   tip:"Karar veremiyorsan, sevdiğin üç şarkıyı hocana yaz. Hangi türe yakın olduğunu birlikte bulursunuz."}
+ ]}
+];
+LESSONS.forEach(L=>{if(!L.level)L.level=1;});
+LESSONS.forEach(L=>L.steps.forEach(s=>{if(!s.bpm)s.bpm=72; if(!s.meter)s.meter=4;}));
+const TOTAL=LESSONS.reduce((a,L)=>a+L.steps.length,0);
+
+/* ---------- Durum ---------- */
+const KEY="piyanoHocam.v1";
+let st={l:0,s:0,done:{},days:[],autoSpeak:false,names:true};
+try{const raw=localStorage.getItem(KEY); if(raw) st=Object.assign(st,JSON.parse(raw));}catch(_){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(_){}}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function streak(){
+  const set=new Set(st.days); let n=0; const d=new Date();
+  if(!set.has(today())) d.setDate(d.getDate()-1);
+  while(true){const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); if(set.has(k)){n++;d.setDate(d.getDate()-1);}else break;}
+  return n;
+}
+if(st.l>=LESSONS.length) st.l=0;
+if(st.s>=LESSONS[st.l].steps.length) st.s=0;
+
+const $=id=>document.getElementById(id);
+const cur=()=>LESSONS[st.l].steps[st.s];
+
+/* ---------- Ses ---------- */
+let ac=null, master=null;
+function audio(){
+  if(!ac){const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; ac=new C(); master=ac.createGain(); master.gain.value=.5;
+    const comp=ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);}
+  if(ac.state==="suspended") ac.resume();
+  return ac;
+}
+function tone(m, dur, when){
+  const a=audio(); if(!a) return; const t=when||a.currentTime;
+  const f=440*Math.pow(2,(m-69)/12);
+  const g=a.createGain(); const lp=a.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=Math.min(6000,f*6);
+  g.connect(master); lp.connect(g);
+  [[1,"triangle",.55],[2,"sine",.22],[3,"sine",.08],[0.5,"sine",.06]].forEach(([mul,type,amp])=>{
+    const o=a.createOscillator(); o.type=type; o.frequency.value=f*mul; const og=a.createGain(); og.gain.value=amp; o.connect(og); og.connect(lp); o.start(t); o.stop(t+Math.max(dur,.3)+1.6);
+  });
+  const len=Math.max(dur,.25);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.9,t+.008);
+  g.gain.exponentialRampToValueAtTime(.35,t+.25); g.gain.exponentialRampToValueAtTime(.18,t+len);
+  g.gain.exponentialRampToValueAtTime(.0008,t+len+.9);
+}
+function click(accent, when){
+  const a=audio(); if(!a) return; const t=when||a.currentTime;
+  const o=a.createOscillator(), g=a.createGain(); o.type="square"; o.frequency.value=accent?1700:1100;
+  g.gain.setValueAtTime(accent?.25:.14,t); g.gain.exponentialRampToValueAtTime(.0001,t+.05);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+.06);
+}
+
+/* ---------- Klavye ---------- */
+const keyEls={}; const piano=$("piano");
+(function build(){
+  const whites=[]; for(let m=LOW;m<=HIGH;m++) if(!PCS[m%12].includes("#")) whites.push(m);
+  const W=whites.length;
+  whites.forEach(m=>{
+    const k=document.createElement("div"); k.className="wk"+(m%12===0?" c":""); k.dataset.m=m;
+    k.setAttribute("role","button"); k.setAttribute("aria-label",trName(m)+" "+(Math.floor(m/12)-1));
+    k.innerHTML='<span class="fg"></span><span class="nm"></span>';
+    k.querySelector(".nm").textContent=trName(m)+(m%12===0?(Math.floor(m/12)-1):"");
+    piano.appendChild(k); keyEls[m]=k;
+  });
+  for(let m=LOW;m<=HIGH;m++){ if(!PCS[m%12].includes("#")) continue;
+    const idx=whites.filter(w=>w<m).length;
+    const k=document.createElement("div"); k.className="bk"; k.dataset.m=m;
+    k.style.left="calc(6px + (100% - 12px) * "+(idx/W)+")";
+    k.setAttribute("role","button"); k.setAttribute("aria-label",trName(m)+" "+(Math.floor(m/12)-1));
+    k.innerHTML='<span class="fg"></span><span class="nm"></span>'; k.querySelector(".nm").textContent=trName(m);
+    piano.appendChild(k); keyEls[m]=k;
+  }
+})();
+function clearHL(){Object.values(keyEls).forEach(k=>{k.classList.remove("hl-R","hl-L");k.querySelector(".fg").textContent="";});}
+function highlight(group){
+  clearHL(); if(!group) return;
+  group.notes.forEach(n=>{const k=keyEls[n.m]; if(!k) return; k.classList.add("hl-"+n.h); k.querySelector(".fg").textContent=n.f;});
+  const first=keyEls[group.notes[0].m]; const sc=$("pianoScroll");
+  if(first && sc.scrollWidth>sc.clientWidth){const r=first.offsetLeft-sc.clientWidth/2; sc.scrollTo({left:r,behavior:"smooth"});}
+}
+function flash(m,cls,ms){const k=keyEls[m]; if(!k) return; k.classList.add(cls); setTimeout(()=>k.classList.remove(cls),ms||220);}
+
+/* ---------- Nota şeridi ---------- */
+function groupLabel(g){return g.notes.map(n=>trName(n.m)).join("+");}
+function renderStrip(){
+  const s=cur(), el=$("strip"); el.textContent="";
+  if(!s.ev){el.hidden=true;return;} el.hidden=!(st.showNames||!window.ABCJS);
+  s.ev.forEach((g,i)=>{
+    const hs=new Set(g.notes.map(n=>n.h));
+    const c=document.createElement("span"); c.className="ns "+(hs.size>1?"B":[...hs][0]); c.dataset.i=i;
+    c.textContent=groupLabel(g); const sup=document.createElement("sup"); sup.textContent=g.notes.map(n=>n.f).join(""); c.appendChild(sup);
+    el.appendChild(c);
+  });
+}
+/* ---------- Nota (porte) ---------- */
+const KEYSIG={C:[],G:["F"]};
+function abcPitch(m,key){
+  const pc=PCS[m%12], letter=pc[0], sharp=pc.length>1, ks=KEYSIG[key]||[];
+  let acc=""; if(sharp&&!ks.includes(letter)) acc="^"; else if(!sharp&&ks.includes(letter)) acc="=";
+  const oct=Math.floor(m/12)-1;
+  return acc+(oct>=5?letter.toLowerCase()+"'".repeat(oct-5):letter+",".repeat(4-oct));
+}
+function abcLen(b){const n=Math.round(b*2); return n===1?"":String(n);}
+function buildAbc(s){
+  const key=s.key||"C", meter=s.meter;
+  const hands=["R","L"].filter(h=>s.ev.some(g=>g.notes.some(n=>n.h===h)));
+  const orders={}, body={};
+  hands.forEach(h=>{
+    const evs=[]; s.ev.forEach((g,gi)=>{const ns=g.notes.filter(n=>n.h===h).sort((a,b)=>a.m-b.m); if(ns.length) evs.push({t:g.t,ns,gi});});
+    let t=0, out=""; orders[h]=[];
+    const bar=()=>{if(Math.abs(t/meter-Math.round(t/meter))<1e-6 && t>0) out+="| ";};
+    const rest=len=>{while(len>1e-6){const toBar=meter-(t%meter); const l=Math.min(len,toBar); out+="z"+abcLen(l)+" "; t+=l; len-=l; bar();}};
+    evs.forEach((e,k)=>{
+      if(e.t>t+1e-6) rest(e.t-t);
+      let d=Math.min(...e.ns.map(n=>n.d)); const nx=evs[k+1]; if(nx&&nx.t<e.t+d) d=nx.t-e.t;
+      const sig=e.ns.map(n=>n.m+":"+n.f).join(","), pv=evs[k-1];
+      const same=e.ns.length>1&&pv&&pv.ns.map(n=>n.m+":"+n.f).join(",")===sig;
+      const deco=same?"":e.ns.map(n=>"!"+n.f+"!").join("");
+      const tok=e.ns.length>1?"["+e.ns.map(n=>abcPitch(n.m,key)).join("")+"]":abcPitch(e.ns[0].m,key);
+      const midBeat=d<1&&Math.abs((t+d)%1)>1e-6;
+      out+=deco+tok+abcLen(d)+(midBeat?"":" "); orders[h].push(e.gi); t+=d; bar();
+    });
+    body[h]=out.replace(/\| $/,"")+"|]";
+  });
+  let abc="X:1\nM:"+meter+"/4\nL:1/8\nQ:1/4="+s.bpm+"\n";
+  if(hands.length>1){abc+="%%staves {R L}\nV:R clef=treble\nV:L clef=bass\nK:"+key+"\n[V:R] "+body.R+"\n[V:L] "+body.L+"\n";}
+  else abc+="K:"+key+(hands[0]==="L"?" clef=bass":"")+"\n"+body[hands[0]]+"\n";
+  return {abc,orders,hands};
+}
+let sheetMap=[], sheetW=0;
+function renderSheet(){
+  const s=cur(), box=$("sheet");
+  sheetMap=[];
+  if(!s.ev||!window.ABCJS){box.hidden=true; return;}
+  box.hidden=false;
+  const w=Math.max(260,$("sheetSvg").clientWidth||box.clientWidth-24); sheetW=w;
+  const {abc,orders,hands}=buildAbc(s);
+  $("sheetLbl").textContent="Nota · "+(s.key==="G"?"Sol majör":"Do majör")+" · "+s.meter+"/4";
+  let tune;
+  try{
+    tune=ABCJS.renderAbc("sheetSvg",abc,{add_classes:true,responsive:"resize",staffwidth:w-10,paddingleft:4,paddingright:4,paddingtop:6,paddingbottom:4,
+      wrap:{minSpacing:1.5,maxSpacing:2.6,preferredMeasuresPerLine:w<520?2:4}})[0];
+  }catch(_){box.hidden=true; $("strip").hidden=false; return;}
+  s.ev.forEach((_,i)=>sheetMap[i]=[]);
+  const cnt={R:0,L:0};
+  (tune.lines||[]).forEach(line=>{(line.staff||[]).forEach((stf,si)=>{const h=hands[si]; if(!h) return;
+    (stf.voices&&stf.voices[0]||[]).forEach(el=>{
+      if(el.el_type!=="note"||el.rest) return;
+      const gi=orders[h][cnt[h]++]; if(gi==null) return;
+      const set=el.abselem&&el.abselem.elemset; if(set) sheetMap[gi].push(...set);
+    });});});
+}
+function sheetClear(cls){sheetMap.forEach(a=>a.forEach(e=>e.classList.remove(...cls)));}
+function markSheet(i){sheetClear(["sh-now"]); if(i>=0&&sheetMap[i]) sheetMap[i].forEach(e=>e.classList.add("sh-now"));}
+function sheetResults(res){sheetClear(["sh-now","r-ok","r-bad","r-miss"]); res.forEach((r,i)=>{(sheetMap[i]||[]).forEach(e=>e.classList.add("r-"+r.status));});}
+window.addEventListener("resize",()=>{clearTimeout(window.__shT); window.__shT=setTimeout(()=>{const w=$("sheetSvg").clientWidth; if(cur().ev&&Math.abs(w-sheetW)>40) renderSheet();},200);});
+
+function markStrip(i){markSheet(i);$("strip").querySelectorAll(".ns").forEach(c=>{const k=+c.dataset.i; c.classList.toggle("now",k===i); c.classList.toggle("past",i>=0&&k<i);});}
+
+/* ---------- Görünüm ---------- */
+function setStatus(t,cls){const s=$("status"); s.textContent=t; s.className="status"+(cls?" "+cls:"");}
+function renderLessons(){
+  const ul=$("lessonList"); ul.textContent="";
+  LESSONS.forEach((L,li)=>{
+    if(li===0||LESSONS[li-1].level!==L.level){const h=document.createElement("li"); h.className="lvl"; h.textContent="Seviye "+L.level+(L.level===1?" · Temel":" · Gelişen"); ul.appendChild(h);}
+    const li_=document.createElement("li"); const b=document.createElement("button"); b.className="lesson-btn"; b.type="button";
+    if(li===st.l) b.setAttribute("aria-current","true");
+    const n=document.createElement("span"); n.className="lesson-num"; n.textContent=String(li+1).padStart(2,"0");
+    const t=document.createElement("span"); t.className="lesson-title"; t.textContent=L.title;
+    const d=document.createElement("span"); d.className="dots";
+    L.steps.forEach((_,si)=>{const i=document.createElement("i"); if(st.done[L.id+":"+si]) i.className="done"; d.appendChild(i);});
+    b.append(n,t,d); b.addEventListener("click",()=>go(li,0,true)); li_.appendChild(b); ul.appendChild(li_);
+  });
+}
+function renderStats(){
+  const n=Object.keys(st.done).length; $("statDone").textContent=n+" / "+TOTAL;
+  $("statBar").style.width=(n/TOTAL*100)+"%"; $("statStreak").textContent=streak()+" gün";
+}
+function renderStep(){
+  const L=LESSONS[st.l], s=cur();
+  $("eyebrow").textContent="Ders "+(st.l+1)+" · Adım "+(st.s+1)+"/"+L.steps.length+(st.done[L.id+":"+st.s]?" · Tamamlandı":"");
+  $("stepTitle").textContent=s.title;
+  $("bubble").textContent=s.say;
+  const chips=$("chips"); chips.textContent="";
+  const addChip=(k,v)=>{const c=document.createElement("span"); c.className="chip"; c.append(k+" "); const b=document.createElement("b"); b.textContent=v; c.appendChild(b); chips.appendChild(c);};
+  addChip("Ders:",L.title);
+  if(s.hands!=="—") addChip("El:",s.hands);
+  if(s.ev){addChip("Önerilen tempo:",s.bpm+" bpm"); addChip("Ölçü:",s.meter+"/4");}
+  $("tempo").value=s.bpm; $("tempoOut").textContent=s.bpm+" bpm";
+  $("tip").hidden=true;
+  $("btnDemo").disabled=!s.ev; $("btnPractice").disabled=!s.ev; $("btnListen").disabled=!s.ev;
+  if(typeof live!=="undefined"&&live) stopLive(); $("listenOut").textContent=""; if(!s.ev) $("listen").hidden=true;
+  $("btnPrev").disabled=(st.l===0&&st.s===0);
+  const last=(st.l===LESSONS.length-1&&st.s===L.steps.length-1);
+  $("btnNext").disabled=last;
+  renderStrip(); renderSheet(); markStrip(-1);
+  highlight(s.ev?s.ev[0]:null);
+  setStatus(s.ev?"Başlangıç pozisyonu: "+groupLabel(s.ev[0]):"");
+}
+function go(l,s,user){
+  stopAll(); st.l=l; st.s=s; save(); renderLessons(); renderStep();
+  if(user && st.autoSpeak) speak(cur().say);
+  if(user && window.matchMedia("(max-width:760px)").matches) $("stepTitle").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function next(user){const L=LESSONS[st.l]; if(st.s<L.steps.length-1) go(st.l,st.s+1,user); else if(st.l<LESSONS.length-1) go(st.l+1,0,user);}
+function prev(){if(st.s>0) go(st.l,st.s-1,true); else if(st.l>0) go(st.l-1,LESSONS[st.l-1].steps.length-1,true);}
+
+/* ---------- Hoca çalsın ---------- */
+let timers=[], playing=false;
+function bpm(){return +$("tempo").value;}
+function stopDemo(){timers.forEach(clearTimeout); timers=[]; playing=false; $("btnDemo").querySelector("span").textContent="Hoca çalsın"; $("btnDemo").classList.remove("on");}
+function playDemo(){
+  const s=cur(); if(!s.ev) return; stopPractice(); stopMetro();
+  const a=audio(); if(!a) return;
+  sheetClear(["r-ok","r-bad","r-miss"]); playing=true; $("btnDemo").querySelector("span").textContent="Durdur"; $("btnDemo").classList.add("on");
+  const beat=60/bpm(); const start=a.currentTime+.15;
+  const total=Math.max(...s.ev.map(g=>g.t+Math.max(...g.notes.map(n=>n.d))));
+  for(let b=0;b<Math.ceil(total);b++){ if(metroWithDemo) click(b%s.meter===0,start+b*beat); }
+  s.ev.forEach((g,i)=>{
+    g.notes.forEach(n=>tone(n.m,n.d*beat*.95,start+g.t*beat));
+    timers.push(setTimeout(()=>{highlight(g); markStrip(i); setStatus("Şimdi: "+g.notes.map(n=>trName(n.m)+" ("+n.f+")").join(" + "));},(start-a.currentTime+g.t*beat)*1000));
+  });
+  timers.push(setTimeout(()=>{
+    if($("loop").checked && playing){playDemo();return;}
+    stopDemo(); markStrip(-1); highlight(s.ev[0]); setStatus("Bitti. Şimdi sıra sende, kendi piyanonda dene.");
+  },(start-a.currentTime+total*beat)*1000+300));
+}
+let metroWithDemo=true;
+
+/* ---------- Metronom ---------- */
+let metroTimer=null, metroBeat=0, metroNext=0;
+function stopMetro(){if(metroTimer){clearInterval(metroTimer);metroTimer=null;} const b=$("btnMetro"); b.classList.remove("on"); b.setAttribute("aria-pressed","false");}
+function startMetro(){
+  const a=audio(); if(!a) return; stopDemo(); metroBeat=0; metroNext=a.currentTime+.1;
+  const b=$("btnMetro"); b.classList.add("on"); b.setAttribute("aria-pressed","true");
+  metroTimer=setInterval(()=>{const beat=60/bpm(); while(metroNext<a.currentTime+.12){click(metroBeat%cur().meter===0,metroNext); metroNext+=beat; metroBeat++;}},25);
+}
+
+/* ---------- Ekranda dene ---------- */
+let practice=null;
+function stopPractice(){practice=null; const b=$("btnPractice"); b.classList.remove("on"); b.querySelector("span").textContent="Ekranda dene";}
+function startPractice(){
+  const s=cur(); if(!s.ev) return; stopDemo(); audio();
+  practice={i:0,got:new Set(),miss:0};
+  const b=$("btnPractice"); b.classList.add("on"); b.querySelector("span").textContent="Denemeyi bitir";
+  showTarget(); setStatus("Mavi ve turuncu tuşlara sırayla bas: "+groupLabel(s.ev[0]));
+}
+function showTarget(){const s=cur(); const g=s.ev[practice.i]; highlight(g); markStrip(practice.i);}
+function practiceInput(m){
+  const s=cur(); const g=s.ev[practice.i]; const want=g.notes.map(n=>n.m);
+  if(want.includes(m)){
+    practice.got.add(m); flash(m,"ok",260);
+    if(want.every(w=>practice.got.has(w))){
+      practice.i++; practice.got=new Set();
+      if(practice.i>=s.ev.length){
+        const miss=practice.miss; stopPractice(); markStrip(-1); highlight(s.ev[0]);
+        setStatus(miss===0?"Mükemmel, hiç hata yapmadın!":"Bitti, "+miss+" hatalı tuş. Bir kez daha dene ya da kendi piyanona geç.", miss===0?"ok":"");
+        return;
+      }
+      showTarget(); setStatus("Doğru. Sıradaki: "+groupLabel(s.ev[practice.i]),"ok");
+    } else if(want.length>1){ setStatus("Akorun diğer notalarını da bas: "+want.filter(w=>!practice.got.has(w)).map(trName).join(", ")); }
+  } else {
+    practice.miss++; flash(m,"bad",320);
+    setStatus(trName(m)+" değil, "+groupLabel(g)+" bekliyordum.","bad");
+  }
+}
+
+/* ---------- Tuşa basma ---------- */
+function press(m){
+  const k=keyEls[m]; if(!k) return; tone(m,.5); k.classList.add("down"); setTimeout(()=>k.classList.remove("down"),160);
+  if(practice) practiceInput(m);
+}
+piano.addEventListener("pointerdown",e=>{const k=e.target.closest(".wk,.bk"); if(!k) return; e.preventDefault(); press(+k.dataset.m);});
+const CODEMAP={KeyZ:"C3",KeyX:"D3",KeyC:"E3",KeyV:"F3",KeyB:"G3",KeyN:"A3",KeyM:"B3",
+  KeyA:"C4",KeyS:"D4",KeyD:"E4",KeyF:"F4",KeyG:"G4",KeyH:"A4",KeyJ:"B4",KeyK:"C5",KeyL:"D5",Semicolon:"E5",Quote:"F5",
+  KeyW:"C#4",KeyE:"D#4",KeyT:"F#4",KeyY:"G#4",KeyU:"A#4",KeyO:"C#5",KeyP:"D#5"};
+const held=new Set();
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("textarea,input,select")||e.metaKey||e.ctrlKey||e.altKey) return;
+  const n=CODEMAP[e.code]; if(!n) return; e.preventDefault(); if(held.has(e.code)) return; held.add(e.code); press(midi(n));
+});
+document.addEventListener("keyup",e=>held.delete(e.code));
+
+/* ---------- Kontroller ---------- */
+function stopAll(){stopDemo(); stopPractice(); stopMetro(); stopSpeak(); if(typeof live!=="undefined"&&live) stopLive();}
+$("btnDemo").addEventListener("click",()=>{playing?stopDemo():playDemo();});
+$("btnPractice").addEventListener("click",()=>{if(practice){stopPractice(); highlight(cur().ev[0]); markStrip(-1); setStatus("");} else startPractice();});
+$("btnMetro").addEventListener("click",()=>{metroTimer?stopMetro():startMetro();});
+$("tempo").addEventListener("input",()=>{$("tempoOut").textContent=bpm()+" bpm";});
+$("btnPrev").addEventListener("click",prev);
+$("btnNext").addEventListener("click",()=>next(true));
+$("showNames").checked=!!st.showNames;
+$("showNames").addEventListener("change",()=>{st.showNames=$("showNames").checked; save(); $("strip").hidden=!cur().ev||!(st.showNames||!window.ABCJS);});
+$("names").checked=st.names!==false; piano.classList.toggle("hide-names",!$("names").checked);
+$("names").addEventListener("change",()=>{st.names=$("names").checked; piano.classList.toggle("hide-names",!st.names); save();});
+$("btnDone").addEventListener("click",()=>{
+  const L=LESSONS[st.l]; st.done[L.id+":"+st.s]=true; const d=today(); if(!st.days.includes(d)) st.days.push(d); save(); renderStats();
+  const last=(st.l===LESSONS.length-1&&st.s===L.steps.length-1);
+  if(last){renderLessons(); renderStep(); $("bubble").textContent="Tebrikler! Tüm dersleri bitirdin.\n\nŞimdi hangi tür müzikle devam etmek istediğine karar verebilirsin. Karar verdiğinde Claude'a yaz, sana göre yeni dersler eklensin."; if(st.autoSpeak) speak($("bubble").textContent); return;}
+  next(true);
+});
+const FALLBACK_HARD="Zorlanmak öğrenmenin bir parçası. Şunları dene:\n• Tempoyu yarıya düşür ve hatasız çalana kadar orada kal.\n• Sadece zorlandığın iki-üç notayı ayrı çalış.\n• Elleri ayrı ayrı çalış, sonra birleştir.";
+$("btnHard").addEventListener("click",async()=>{
+  const s=cur(); $("tip").hidden=false; const out=$("tipText"); out.textContent=s.tip||FALLBACK_HARD;
+  if(!sample) return;
+  const extra="\n\n";
+  out.textContent=(s.tip||"")+extra+"Hocan biraz daha düşünüyor…";
+  try{
+    const r=await sample(CONTEXT()+"\n\nŞu anki ders: "+LESSONS[st.l].title+" — adım: "+s.title+"\nAdımın açıklaması: "+s.say+(s.ev?"\nNotalar (parmak): "+s.ev.map(g=>g.notes.map(n=>trName(n.m)+"("+n.f+")").join("+")).join(" "):"")+
+      "\n\nÖğrenci bu adımda zorlandığını söylüyor. Ona en yaygın zorluklara yönelik 3 kısa, somut, hemen uygulanabilir çalışma ipucu ver. Her ipucu '• ' ile başlasın. Markdown kullanma. En fazla 90 kelime.",
+      {cache:false,onText:({text})=>{out.textContent=(s.tip||"")+extra+text;}});
+    out.textContent=(s.tip||"")+extra+r.text;
+  }catch(err){out.textContent=s.tip||FALLBACK_HARD; if(err&&err.code==="not_granted") disableSample();}
+});
+
+/* ---------- Sesli anlatım ---------- */
+let tts=null;
+function speak(text){ if(!tts) return; tts.speak(text,{language:"tr"}).catch(()=>{}); }
+function stopSpeak(){ if(tts){try{tts.stop();}catch(_){}} }
+$("btnSpeak").addEventListener("click",()=>{ if(!tts) return; if($("avatar").classList.contains("talking")) stopSpeak(); else speak($("bubble").textContent); });
+$("autoSpeak").addEventListener("change",()=>{st.autoSpeak=$("autoSpeak").checked; save();});
+
+/* ---------- Hocana sor ---------- */
+let sample=null; const history=[];
+function CONTEXT(){
+  const done=Object.keys(st.done).length;
+  return "Sen sıcak, sabırlı ve deneyimli profesyonel bir piyano hocasısın. Öğrencinle her zaman Türkçe, samimi ama net konuş. Kısa paragraflar kullan, markdown başlıkları ya da kalın yazı kullanma; liste gerekiyorsa '• ' ile başlat. Notaları Türkçe adlarıyla (Do, Re, Mi, Fa, Sol, La, Si) yaz.\n"+
+   "Öğrenci hakkında: evde gerçek bir piyanosu var, daha önce birkaç ders almış; nota okuyabiliyor, orta Do'yu biliyor, iki elle çalmışlığı ve baştan sona çalabildiği bir parçası var (ileri başlangıç seviyesi). Hangi müzik türünü çalmak istediğine henüz karar vermedi.\n"+
+   "Uygulamadaki ders planı: "+LESSONS.map((L,i)=>(i+1)+". "+L.title).join("; ")+". Öğrenci şu an "+(st.l+1)+". dersin "+(st.s+1)+". adımında ("+LESSONS[st.l].title+" / "+cur().title+"), toplam "+done+"/"+TOTAL+" adımı tamamladı.\n"+
+   "Öğrencinin elini göremediğini bil; gerektiğinde aynaya bakmasını ya da kendini telefonla kaydetmesini öner. Tehlikeli bir ağrı ya da sakatlık anlatırsa çalışmayı bırakıp bir uzmana görünmesini söyle.";
+}
+function addMsg(cls,text){const d=document.createElement("div"); d.className="msg "+cls; d.textContent=text; $("msgs").appendChild(d); $("msgs").scrollTop=$("msgs").scrollHeight; return d;}
+let asking=false;
+async function ask(q){
+  q=q.trim(); if(!q||!sample||asking) return; asking=true; $("askBtn").disabled=true;
+  addMsg("u",q); const bubble=addMsg("t","Düşünüyorum…");
+  const convo=history.slice(-8).map(h=>(h.role==="user"?"Öğrenci: ":"Hoca: ")+h.content).join("\n");
+  const prompt=CONTEXT()+(convo?"\n\nŞimdiye kadarki konuşma:\n"+convo:"")+"\n\nÖğrencinin yeni sorusu: "+q+"\n\nHoca olarak cevap ver (en fazla 150 kelime).";
+  try{
+    const r=await sample(prompt,{cache:false,onText:({text})=>{bubble.textContent=text; $("msgs").scrollTop=$("msgs").scrollHeight;}});
+    bubble.textContent=r.text; history.push({role:"user",content:q},{role:"assistant",content:r.text});
+    if(st.autoSpeak) speak(r.text.slice(0,1900));
+  }catch(err){
+    if(err&&err.code==="not_granted"){bubble.textContent="Hocaya soru sorma izni verilmedi. Derslere ve klavyeye devam edebilirsin."; disableSample();}
+    else if(err&&err.code==="rate_limited") bubble.textContent="Şu an çok fazla soru geldi. Bir dakika sonra tekrar dene.";
+    else bubble.textContent=(err&&err.text)||"Cevap gelmedi. Biraz sonra tekrar sor.";
+  }finally{asking=false; $("askBtn").disabled=false;}
+}
+function disableSample(){sample=null;}
+
+
+/* ---------- Hoca dinlesin ---------- */
+const AN=window.PH_Analysis;
+let recUrl=null;
+$("btnListen").addEventListener("click",()=>{const p=$("listen"); p.hidden=!p.hidden; if(!p.hidden){stopAll(); p.scrollIntoView({behavior:"smooth",block:"nearest"});}});
+$("listenClose").addEventListener("click",()=>{$("listen").hidden=true;});
+function el(tag,cls,text){const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e;}
+async function decodeFile(file){
+  const buf=await file.arrayBuffer(); const SR=22050; let ab=null;
+  try{const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext; const oc=new OC(1,SR,SR); ab=await oc.decodeAudioData(buf.slice(0));}catch(_){ab=null;}
+  if(!ab){const a=audio(); if(!a) throw new Error("ses"); ab=await a.decodeAudioData(buf.slice(0));}
+  const ch=ab.numberOfChannels, n=ab.length; const mono=new Float32Array(n);
+  for(let c=0;c<ch;c++){const d=ab.getChannelData(c); for(let i=0;i<n;i++) mono[i]+=d[i]/ch;}
+  let x=mono, sr=ab.sampleRate;
+  if(sr!==SR){const r=sr/SR, m=Math.floor(n/r); x=new Float32Array(m);
+    for(let i=0;i<m;i++){const a0=Math.floor(i*r), a1=Math.max(a0+1,Math.floor((i+1)*r)); let s=0; for(let k=a0;k<a1&&k<n;k++) s+=mono[k]; x[i]=s/(a1-a0);} sr=SR;}
+  const max=120*sr; if(x.length>max) x=x.subarray(0,max);
+  return {x,sr,dur:x.length/sr};
+}
+function noteText(g){return g.notes.map(n=>trName(n.m)).join("+");}
+$("recFile").addEventListener("change",async()=>{
+  const f=$("recFile").files[0]; if(!f) return;
+  const s=cur(); if(!s.ev) return;
+  $("recName").textContent=f.name;
+  const out=$("listenOut"); out.textContent=""; out.appendChild(el("p","note","Hocan kaydını dinliyor…"));
+  if(recUrl) URL.revokeObjectURL(recUrl); recUrl=URL.createObjectURL(f); const au=$("recAudio"); au.src=recUrl; au.hidden=false;
+  $("recFile").value="";
+  await new Promise(r=>setTimeout(r,30));
+  let data;
+  try{data=await decodeFile(f);}catch(_){out.textContent=""; out.appendChild(el("p",null,"Bu kaydı açamadım. Telefonunun ses kaydedicisiyle .m4a, .mp3 ya da .wav olarak kaydedip tekrar dene.")); return;}
+  if(data.dur<1){out.textContent=""; out.appendChild(el("p",null,"Kayıt çok kısa. Adımı baştan sona çaldığın bir kayıt yükle.")); return;}
+  const ons=AN.analyze(data.x,data.sr);
+  if(ons.length<2){out.textContent=""; out.appendChild(el("p",null,"Kayıtta piyano sesi duyamadım. Telefonu piyanoya yaklaştırıp biraz daha güçlü çalarak tekrar kaydet.")); return;}
+  const {res,extra}=AN.align(s.ev,ons); const tf=AN.tempoFit(s.ev,res);
+  showResult(s,res,extra,tf);
+});
+function resampleTo(mono,sr,SR){
+  if(sr===SR) return mono; const n=mono.length, r=sr/SR, m=Math.floor(n/r), x=new Float32Array(m);
+  for(let i=0;i<m;i++){const a0=Math.floor(i*r), a1=Math.max(a0+1,Math.floor((i+1)*r)); let s=0; for(let k=a0;k<a1&&k<n;k++) s+=mono[k]; x[i]=s/(a1-a0);} return x;
+}
+let live=null;
+async function startLive(){
+  const s=cur(); if(!s.ev) return; stopAll();
+  const out=$("listenOut"); out.textContent="";
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){out.appendChild(el("p",null,"Bu tarayıcı mikrofonu desteklemiyor. Kaydını yükle seçeneğini kullan.")); return;}
+  const a=audio(); if(!a) return;
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
+  catch(_){out.appendChild(el("p",null,"Mikrofona izin verilmedi. iPhone'da Ayarlar > Safari > Mikrofon bölümünden izin verip tekrar dene ya da kaydını yükle.")); return;}
+  if(a.state==="suspended") await a.resume();
+  const src=a.createMediaStreamSource(stream), proc=a.createScriptProcessor(4096,1,1), chunks=[];
+  let peak=0;
+  proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d)); let m=0; for(let i=0;i<d.length;i+=16){const v=Math.abs(d[i]); if(v>m)m=v;} peak=Math.max(m,peak*.85);};
+  const mute=a.createGain(); mute.gain.value=0; src.connect(proc); proc.connect(mute); mute.connect(a.destination);
+  const t0=Date.now(); const beats=Math.max(...s.ev.map(g=>g.t+Math.max(...g.notes.map(n=>n.d))));
+  const limit=Math.min(120,beats*60/bpm()*2.5+10)*1000;
+  live={stream,src,proc,mute,chunks,sr:a.sampleRate,
+    tick:setInterval(()=>{const sec=Math.floor((Date.now()-t0)/1000); $("recTime").textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"); $("recMeter").style.width=Math.min(100,peak*160)+"%"; if(Date.now()-t0>limit) stopLive();},100)};
+  $("recState").hidden=false; $("recLive").querySelector("span").textContent="Bitir"; $("recLive").classList.add("on");
+  out.appendChild(el("p","note","Dinliyorum. Hazır olduğunda çalmaya başla, bitince Bitir'e bas."));
+}
+async function stopLive(){
+  if(!live) return; const L=live; live=null; clearInterval(L.tick);
+  try{L.src.disconnect(); L.proc.disconnect(); L.mute.disconnect();}catch(_){}
+  L.stream.getTracks().forEach(t=>t.stop());
+  $("recState").hidden=true; $("recLive").querySelector("span").textContent="Canlı dinle"; $("recLive").classList.remove("on");
+  const n=L.chunks.reduce((a,c)=>a+c.length,0), mono=new Float32Array(n); let o=0; L.chunks.forEach(c=>{mono.set(c,o); o+=c.length;});
+  const out=$("listenOut"); out.textContent=""; out.appendChild(el("p","note","Hocan dinlediklerini değerlendiriyor…"));
+  await new Promise(r=>setTimeout(r,30));
+  const x=resampleTo(mono,L.sr,22050); const s=cur();
+  if(x.length<22050){out.textContent=""; out.appendChild(el("p",null,"Kayıt çok kısa oldu. Canlı dinle'ye basıp adımı baştan sona çal.")); return;}
+  const ons=AN.analyze(x,22050);
+  if(ons.length<2){out.textContent=""; out.appendChild(el("p",null,"Piyano sesini duyamadım. Telefonu piyanoya yaklaştırıp biraz daha güçlü çalarak tekrar dene.")); return;}
+  const {res,extra}=AN.align(s.ev,ons); const tf=AN.tempoFit(s.ev,res);
+  $("recAudio").hidden=true;
+  showResult(s,res,extra,tf);
+}
+$("recLive").addEventListener("click",()=>{live?stopLive():startLive();});
+function showResult(s,res,extra,tf){
+  const out=$("listenOut"); out.textContent="";
+  const N=res.length, ok=res.filter(r=>r.status==="ok").length, bad=res.filter(r=>r.status==="bad"), miss=res.filter(r=>r.status==="miss");
+  const pct=Math.round(ok/N*100);
+  // şerit
+  $("strip").querySelectorAll(".ns").forEach(c=>{const r=res[+c.dataset.i]; c.classList.remove("now","past","r-ok","r-bad","r-miss"); if(r) c.classList.add("r-"+r.status);}); sheetResults(res);
+  const box=el("div"); box.style.display="flex"; box.style.flexDirection="column"; box.style.gap="10px";
+  const sc=el("div","score");
+  const big=el("div","big",String(ok)); big.appendChild(el("small",null," / "+N+" nota doğru")); sc.appendChild(big);
+  let rhythmTxt="";
+  if(tf){
+    const kv=el("div","kv","Temponun: "); kv.appendChild(el("b",null,Math.round(tf.bpm)+" bpm")); kv.append(" (hedef "+bpm()+")"); sc.appendChild(kv);
+    rhythmTxt=tf.sd<.12?"çok düzenli":tf.sd<.25?"genelde düzenli":"dengesiz";
+    const kv2=el("div","kv","Ritim: "); kv2.appendChild(el("b",null,rhythmTxt)); sc.appendChild(kv2);
+  }
+  box.appendChild(sc);
+  const lg=el("div","legend-r"); [["var(--ok)","Doğru"],["var(--bad)","Yanlış nota"],["var(--muted)","Duyulmadı"]].forEach(([c,t])=>{const sp=el("span"); const sw=el("i","sw"); sw.style.background=c; sp.append(sw,t); lg.appendChild(sp);}); box.appendChild(lg);
+  const issues=[];
+  res.forEach((r,i)=>{
+    if(r.status==="bad") issues.push((i+1)+". nota: "+noteText(s.ev[i])+" bekliyordum, "+r.heard.map(trName).join("+")+" duydum.");
+    else if(r.status==="miss") issues.push((i+1)+". nota ("+noteText(s.ev[i])+") kayıtta duyulmadı. Atlamış ya da çok hafif basmış olabilirsin.");
+  });
+  if(extra.length) issues.push("Beklemediğim "+extra.length+" fazladan nota duydum. Tekrar basılmış bir tuş ya da elle aynı anda düşmeyen bir akor olabilir.");
+  if(tf){
+    if(tf.bpm<bpm()*.85) issues.push("Hedeften yavaş çaldın. Bu bir sorun değil, önce doğruluk gelir.");
+    else if(tf.bpm>bpm()*1.12) issues.push("Hedeften hızlı çaldın. Biraz yavaşla, notalar daha temiz çıksın.");
+    if(tf.sd>=.12 && tf.worst){const w=tf.worst; issues.push((w.i+1)+". notada ("+noteText(s.ev[w.i])+") "+(w.r<0?"acele ettin, nota erken geldi.":"geciktin, nota geç geldi.")+" Bu bölümü metronomla çalış.");}
+  }
+  const intro=pct>=95?"Harika! Neredeyse kusursuz çaldın.":pct>=75?"Güzel gidiyor. Birkaç yeri düzeltelim.":pct>=50?"Doğru yoldasın. Biraz daha yavaş çalışalım.":"Bu adım biraz zorlamış. Önce tempoyu düşürüp elleri ayrı çalışalım.";
+  box.appendChild(el("p",null,intro));
+  if(issues.length){const ul=el("ul","issues"); issues.slice(0,6).forEach(t=>ul.appendChild(el("li",null,t))); box.appendChild(ul);}
+  const tc=el("div","tip"); tc.hidden=true; const tcs=el("span"); tc.append(el("strong",null,"Hocanın yorumu"),tcs); box.appendChild(tc);
+  out.appendChild(box);
+  if(pct>=90){const b=el("button","btn primary","Bu adımı tamamlandı say"); b.type="button"; b.addEventListener("click",()=>$("btnDone").click()); out.appendChild(b);}
+  if(sample){
+    tc.hidden=false; tcs.textContent="Hocan düşünüyor…";
+    const summary="Adım: "+LESSONS[st.l].title+" / "+s.title+". Hedef tempo "+bpm()+" bpm. Kayıt analizi: "+N+" notadan "+ok+" doğru, "+bad.length+" yanlış, "+miss.length+" duyulmadı, "+extra.length+" fazladan nota."+(tf?" Ölçülen tempo "+Math.round(tf.bpm)+" bpm, ritim "+rhythmTxt+".":"")+" Ayrıntılar: "+(issues.join(" ")||"sorun yok");
+    sample(CONTEXT()+"\n\nÖğrenci bu adımı kendi piyanosunda çalıp kaydetti, uygulama kaydı analiz etti. Analiz sonucu: "+summary+"\n\nÖğrencine hoca olarak 2-4 cümlelik sıcak ve somut bir geri bildirim ver: önce iyi olanı söyle, sonra bir sonraki denemede neye odaklanacağını söyle. Analiz kesin olmayabilir, sonuç çok kötüyse kayıt kalitesini de kontrol etmesini öner. Markdown kullanma.",
+      {cache:false,onText:({text})=>{tcs.textContent=text;}})
+      .then(r=>{tcs.textContent=r.text; if(st.autoSpeak) speak(r.text);})
+      .catch(err=>{tc.hidden=true; if(err&&err.code==="not_granted") disableSample();});
+  }
+}
+
+/* ---------- Başlat ---------- */
+renderLessons(); renderStep(); renderStats();
+(function(){
+  const synth=window.speechSynthesis; if(!synth||!window.SpeechSynthesisUtterance) return;
+  let voice=null; const pick=()=>{const vs=synth.getVoices(); voice=vs.find(v=>/^tr/i.test(v.lang))||null;};
+  pick(); if(synth.addEventListener) synth.addEventListener("voiceschanged",pick);
+  const setTalk=on=>{$("avatar").classList.toggle("talking",on); $("btnSpeak").querySelector("span").textContent=on?"Sustur":"Sesli anlat";};
+  tts={speak:(text)=>new Promise(res=>{synth.cancel(); const u=new SpeechSynthesisUtterance(text.replace(/•/g,"")); u.lang="tr-TR"; if(voice) u.voice=voice; u.rate=.97;
+        u.onstart=()=>setTalk(true); u.onend=u.onerror=()=>{setTalk(false); res();}; synth.speak(u);}),
+       stop:()=>{synth.cancel(); setTalk(false);}};
+  $("btnSpeak").hidden=false; $("autoSpeakWrap").hidden=false; $("autoSpeak").checked=!!st.autoSpeak;
+})();
+})();
+if("serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{});}
+</script>
+</body>
+</html>
